@@ -46,6 +46,7 @@ $$\beta_{Observed} \sim N(\beta_{True},\sigma^2)$$
     ![image](https://user-images.githubusercontent.com/40289485/219680828-2300b866-b64f-4141-b63c-d21f7826db87.png)
 
 where:
+
 - $\beta_{True}$: The true (unbiased) effect size
 - $\sigma$: The standard error of the effect estimate
 - $c$: Z score cutpoint corresponding to the significance threshold (e.g., $c = 5.45$ for $p = 5 \times 10^{-8}$)
@@ -73,6 +74,7 @@ when
 $$|{{x}\over{\sigma}}|\geq c$$
 
 where:
+
 - $\phi(x)$: standard normal density function
 - $\Phi(x)$: standard normal cumulative density function
 - The denominator $\Phi({{{\beta_{True}}\over{\sigma}}-c}) + \Phi({{{-\beta_{True}}\over{\sigma}}-c})$ represents the probability of selection (the sum of probabilities in both tails)
@@ -87,6 +89,7 @@ From the selection-conditional distribution, the expectation of effect sizes for
 $$ E(\beta_{Observed}; \beta_{True}) = \beta_{True} + \sigma {{\phi({{{\beta_{True}}\over{\sigma}}-c}) - \phi({{{-\beta_{True}}\over{\sigma}}-c})} \over {\Phi({{{\beta_{True}}\over{\sigma}}-c}) + \Phi({{{-\beta_{True}}\over{\sigma}}-c})}}$$
 
 Key observations:
+
 - $\beta_{Observed}$ is biased upward (for positive effects) or downward (for negative effects)
 - The bias is dependent on $\beta_{True}$, SE $\sigma$, and the selection threshold $c$
 - The bias is larger when the standard error is larger relative to the true effect size
