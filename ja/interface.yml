@@ -1,0 +1,29 @@
+credit: ChatGPT による翻訳
+original: 英語の原文
+terms: 英日用語集
+glossary: 英日用語集
+compiled: この用語集は ChatGPT が作成しました
+filter: 用語を検索
+placeholder: 日本語・英語・略語で検索
+columns: [英語, 略語, 日本語, 解説]
+copyright: © 2022–2026 GWASTutorial の貢献者 · 独自のコードと文章は MIT ライセンス、第三者の資料は各提供元の利用条件に従います
+traits:
+  Type 2 diabetes: 2 型糖尿病
+  Rheumatoid arthritis: 関節リウマチ
+counts: "{trait}は症例 **{cases:,}** 人、対照 **{controls:,}** 人"
+index: 索引
+paper: 論文
+studies: [形質, コホート, N, ゲノムビルド, 研究, 章]
+resources: [リソース, 使い方, 章]
+downloads: GWAS のダウンロード先と検証日
+bundled: 同梱ファイルと SHA-256 チェックサム
+public: 公開参照データのダウンロード先とチェックサム
+gene: 遺伝子位置情報のチェックサム
+status:
+  Manifest only: 一覧のみ
+  Header only: ヘッダーのみ
+  Bundled ZIP verified: 同梱 ZIP 検証済み
+  Bundled file inspected: 同梱ファイル確認済み
+  MD5 verified: MD5 検証済み
+  SHA-256 verified: SHA-256 検証済み
+  verified: 検証済み

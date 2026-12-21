@@ -6,13 +6,16 @@ repo_name: 'GitHub'
 repo_url: https://github.com/Cloufield/GWASTutorial
 edit_uri: ""
 copyright: "© 2022–2026 GWASTutorial contributors · MIT for original code and text · Third-party terms apply"
+exclude_docs: |
+  /zh/
+  /ja/
 theme:
   name: material
+  language: en
   custom_dir: overrides
   features:
     - navigation.tabs
     - navigation.top
-    - navigation.tracking
     - navigation.path
     - toc.follow
     
@@ -127,12 +130,12 @@ markdown_extensions:
   - pymdownx.magiclink
 
 extra_javascript:
+  - javascripts/language.js
   - javascripts/mathjax.js
   - https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js
   - https://unpkg.com/tablesort@5.3.0/dist/tablesort.min.js
   - javascripts/tablesort.js
   - javascripts/keyterms-hover.js
-  - https://unpkg.com/mathjax@3/es5/tex-mml-chtml.js
 
 extra_css:
   - stylesheets/extra.css
@@ -144,3 +147,4 @@ plugins:
 # Correction 2026-12-21 Place the shared data reference under Home after Overview.
 # Correction 2026-12-21 Link the notices and clarify the scope of the site license.
 # Correction 2026-12-21 Preserve Markdown headings and navigation inside the homepage introduction.
+# Correction 2026-12-21 Build the Chinese tree separately for local navigation and search.

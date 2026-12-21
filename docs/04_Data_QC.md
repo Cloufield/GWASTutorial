@@ -376,7 +376,7 @@ head plink_results.lmiss
     
     Interactive plots (pan/zoom, hover counts): sample missing rate (top) and SNP missing rate (bottom). Regenerate with `python3 plot_missing_rate_interactive.py` in this folder (after `plink --missing`; the same script also builds the [F_het figure](#inbreeding-f-coefficient) and the [LD r² heatmap](#ld-calculation) when the corresponding PLINK outputs exist).
 
-    <iframe src="../assets/plots/04_data_qc/missing_rate_distributions.html" width="100%" height="740" style="border:0;" title="Missing rate distributions"></iframe>
+    <iframe src="assets/plots/04_data_qc/missing_rate_distributions.html" width="100%" height="740" style="border:0;" title="Missing rate distributions"></iframe>
 
 
 For the meaning of headers, please refer to [PLINK documents](https://www.cog-genomics.org/plink/1.9/formats).
@@ -699,7 +699,7 @@ We can plot the distribution of F:
     
     Interactive histogram (pan/zoom, hover counts). Dashed lines: ±0.1 threshold used below. Regenerate with `python3 plot_missing_rate_interactive.py` in this folder (after `plink --het`).
 
-    <iframe src="../assets/plots/04_data_qc/f_het_distribution.html" width="100%" height="540" style="border:0;" title="F heterozygosity distribution"></iframe>
+    <iframe src="assets/plots/04_data_qc/f_het_distribution.html" width="100%" height="540" style="border:0;" title="F heterozygosity distribution"></iframe>
     
 
 Here we use +-0.1 as the $F_{het}$ threshold for convenience. 
@@ -896,7 +896,7 @@ To calculate LD r2 for SNPs on chr22 , we can run:
 
     PLINK 1.9 `--r2` defaults to a limited window (10 variants, 1,000 kb) and a reporting threshold of 0.2. The chart uses the first ten positions represented in the output. Of 45 distinct pairs, 24 are absent in this snapshot. Blank cells do not imply zero LD. For a small interval use `--r2 square` on the selected markers to see every pair.
 
-    <iframe src="../assets/plots/04_data_qc/ld_r2_first10_heatmap.html" width="100%" height="660" style="border:0;" title="LD r² heatmap (first 10 SNPs)"></iframe>
+    <iframe src="assets/plots/04_data_qc/ld_r2_first10_heatmap.html" width="100%" height="660" style="border:0;" title="LD r² heatmap (first 10 SNPs)"></iframe>
 
 ---
 

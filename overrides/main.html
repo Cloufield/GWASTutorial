@@ -15,14 +15,46 @@
 {# Wrap the Markdown TOC at build time. Leave pages without the marker intact. #}
 {% block content %}
   {% set body = super() %}
-  {% set marker = '<p><strong>On this page</strong></p>\n<div class="toc">' %}
-  {% if marker in body %}
+  {% set lang = config.theme.language %}
+  {% set ja = lang == "ja" %}
+  {% set zh = lang == "zh" %}
+  {% if page and page.url not in ["27_study_design/", "80_anaconda/", "prs_legacy_example/", "prs_tutorial/"] %}
+    {% set root = "../" if page.url else "" %}
+    {% if zh or ja %}{% set root = root ~ "../" %}{% endif %}
+    <details class="gwas-languages">
+      <summary aria-label="{{ '言語を選択' if ja else ('切换语言' if zh else 'Select language') }}">
+        <svg viewBox="0 0 24 24" aria-hidden="true" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7">
+          <circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.2" ry="9.5"/><path d="M2 12h20"/>
+        </svg>
+        {{ '日本語' if ja else ('简体中文' if zh else 'English') }}
+      </summary>
+      <div>
+        {% if ja or zh %}
+          <a class="gwas-language" hreflang="en" lang="en" href="{{ root }}{% if page.url != 'glossary/' %}{{ page.url }}{% endif %}">English</a>
+        {% endif %}
+        {% if not zh %}
+          <a class="gwas-language" hreflang="zh-Hans" lang="zh-Hans" href="{{ root }}zh/{{ page.url }}">简体中文</a>
+        {% endif %}
+        {% if not ja %}
+          <a class="gwas-language" hreflang="ja" lang="ja" href="{{ root }}ja/{{ page.url }}">日本語</a>
+        {% endif %}
+      </div>
+    </details>
+  {% endif %}
+  {% set label = "このページの目次" if ja else ("本页目录" if zh else "On this page") %}
+  {% set marker = '<p><strong>' ~ label ~ '</strong></p>\n<div class="toc">' %}
+  {% if page and not page.url and lang == "en" and "</h1>" in body %}
+    {% set title, rest = body | split("</h1>", 1) %}
+    {{ title | safe }}</h1>
+    <p class="home-languages">Also available in <a href="zh/" lang="zh-Hans" hreflang="zh-Hans">简体中文</a> and <a href="ja/" lang="ja" hreflang="ja">日本語</a>.</p>
+    {{ rest | safe }}
+  {% elif marker in body %}
     {% set before, rest = body | split(marker, 1) %}
     {% set entries, after = rest | split('</ul>\n</div>', 1) %}
     {{ before | safe }}
     <details class="chapter-outline">
-      <summary>On this page</summary>
-      <nav class="toc" aria-label="Chapter sections">{{ entries | safe }}</ul></nav>
+      <summary>{{ label }}</summary>
+      <nav class="toc" aria-label="{{ label }}">{{ entries | safe }}</ul></nav>
     </details>
     {{ after | safe }}
   {% else %}
@@ -31,3 +63,4 @@
 {% endblock %}
 
 {# Correction 2026-12-21 Use native collapsible outlines without client-side scripting. #}
+{# Correction 2026-12-21 Link paired pages and localize outlines. #}

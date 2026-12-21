@@ -764,3 +764,99 @@ body[data-keyterms-hover-enabled="0"] #keyterms-hover-tooltip {
 
 /* Correction 2026-12-21 Keep all reading columns in view and stack entries on small screens. */
 /* Correction 2026-12-21 Share one corner radius across article tables and the homepage map. */
+
+/* Correction 2026-12-21 Keep the language switch visible on narrow screens. */
+.gwas-languages {
+  position: relative;
+  flex: none;
+  white-space: nowrap;
+  font-size: .72rem;
+  font-weight: 500;
+}
+.gwas-languages summary {
+  display: flex;
+  align-items: center;
+  gap: .3rem;
+  cursor: pointer;
+  list-style: none;
+  padding: .5rem;
+}
+.gwas-languages summary::-webkit-details-marker { display: none; }
+.gwas-languages summary::after {
+  content: "";
+  width: .27rem;
+  height: .27rem;
+  border: solid currentColor;
+  border-width: 0 .08rem .08rem 0;
+  transform: translateY(-.08rem) rotate(45deg);
+}
+.gwas-languages[open] summary::after { transform: translateY(.08rem) rotate(225deg); }
+.md-header .gwas-languages > div {
+  position: absolute;
+  right: 0;
+  top: 100%;
+  z-index: 3;
+  min-width: 6rem;
+  padding: .25rem;
+  background: var(--md-default-bg-color);
+  color: var(--md-default-fg-color);
+  border-radius: .55rem;
+  box-shadow: var(--md-shadow-z2);
+}
+.gwas-language {
+  display: block;
+  padding: .5rem .65rem;
+  border-radius: .35rem;
+}
+.gwas-language:hover, .gwas-language:focus-visible {
+  background: var(--md-code-bg-color);
+  color: var(--md-accent-fg-color);
+}
+.md-typeset .home-languages,
+.md-typeset .translation-credit {
+  color: var(--md-default-fg-color--light);
+  font-size: .7rem;
+  margin: -.35rem 0 1.2rem;
+}
+html:is(:lang(zh),:lang(ja)) .md-typeset { line-height: 1.85; }
+.term-filter:not([hidden]) {
+  display: flex;
+  gap: .6em;
+  align-items: center;
+  margin: 1.2em 0;
+  font-size: .92em;
+}
+.term-filter label { font-weight: 600; }
+.term-filter input {
+  padding: .55em .85em;
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  color: inherit;
+  background: var(--md-code-bg-color);
+  border: 1px solid var(--md-typeset-table-color);
+  border-radius: .5em;
+}
+.term-filter [role=status] { color: var(--md-default-fg-color--light); }
+.md-typeset .term-list table:not([class]) :is(th,td) { min-width: 0; overflow-wrap: anywhere; }
+.md-typeset .term-list th:first-child { width: 26%; }
+.md-typeset .term-list th:nth-child(2) { width: 13%; }
+.md-typeset .term-list th:nth-child(3) { width: 21%; }
+.md-typeset .term-list tr[hidden] { display: none; }
+@media (max-width: 43em) {
+  :lang(zh) .reading-list :is(#textbooks, #core-gwas-overview) + * td:last-child::before {
+    content: "推荐理由";
+  }
+  :lang(ja) .reading-list :is(#textbooks, #core-gwas-overview) + * td:last-child::before {
+    content: "おすすめの理由";
+  }
+  .term-list thead { position: absolute; clip-path: inset(50%); }
+  .term-list tr { display: block; padding: .75em; }
+  .md-typeset .term-list table:not([class]) td { display: inline; padding: 0; border: none; }
+  .md-typeset .term-list td:nth-child(2):not(:empty) { color: var(--md-typeset-a-color); }
+  .md-typeset .term-list table:not([class]) td:nth-child(3) {
+    display: block;
+    margin: .35em 0;
+    font-weight: bold;
+  }
+}

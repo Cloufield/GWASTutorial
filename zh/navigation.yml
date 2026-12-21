@@ -1,0 +1,88 @@
+# 中文标题对应 mkdocs.yml 的分组名或页面文件名。顺序沿用英文导航。
+Home: 首页
+index.md: 学习指南
+basics.md: 预备知识
+00_Introduction.md: 导论
+39_overview.md: 课程概览
+datasets.md: 数据集与参考面板
+99_About.md: 关于本教程
+THIRD_PARTY_NOTICES.md: 第三方声明
+98_updatelog.md: 更新日志
+Command Line: 命令行
+89_programming.md: GWAS 编程入门
+Linux: Linux
+02_Linux_basics.md: Linux 基础
+82_windows_linux_subsystem.md: 适用于 Linux 的 Windows 子系统
+84_ssh.md: 远程登录 SSH
+85_job_scheduler.md: 作业调度
+60_awk.md: 文本处理 awk
+61_sed.md: 文本处理 sed
+69_resources.md: Linux 学习资源
+Python: Python
+70_python_basics.md: Python 基础
+71_python_resources.md: Python 学习资源
+80_miniconda.md: Miniconda 环境配置
+81_jupyter_notebook.md: Jupyter Notebook
+R: R
+75_R_basics.md: R 基础
+76_R_resources.md: R 学习资源
+Other tools: 其他工具
+83_git_and_github.md: Git 与 GitHub
+Pre-GWAS: GWAS 前准备
+40_1000_genome_project.md: 千人基因组计划
+01_Dataset.md: 示例数据集
+03_Data_formats.md: 数据格式
+04_Data_QC.md: 基因型数据质控
+05_PCA.md: 样本主成分分析
+plot_PCA.md: PCA 可视化
+Phasing.md: 单倍型定相
+Imputation.md: 基因型填充
+GWAS: GWAS
+06_Association_tests.md: 用 PLINK 进行关联检验
+Visualization.md: 用 gwaslab 可视化
+33_linear_mixed_model.md: 线性混合模型（LMM）
+43_nonlinear_gwas.md: GWAS 中的非线性模型
+35_saddlepoint_approximation.md: SAIGE 与鞍点近似
+32_whole_genome_regression.md: REGENIE 与全基因组回归
+34_rare_variant.md: 罕见变异关联检验
+Post-GWAS: GWAS 后续分析
+29_postgwas.md: 后续分析概览
+07_Annotation.md: ANNOVAR 与 VEP 变异注释
+14_gcta_greml.md: 用 GREML 估计 SNP 遗传力
+08_LDSC.md: LD 评分回归
+09_Gene_based_analysis.md: MAGMA 基因与基因集检验
+Fine-mapping by susieR: 用 susieR 进行精细定位
+12_fine_mapping.md: 精细定位基础
+finemapping_susie.md: SuSiE 精细定位实战
+11_meta_analysis.md: 荟萃分析
+Polygenic Risk Score: 多基因风险评分
+10_PRS.md: PRS 基础
+PRS_evaluation.md: PRS 评估
+Mendelian randomization: 孟德尔随机化
+16_mendelian_randomization.md: 孟德尔随机化基础
+TwoSampleMR.md: TwoSampleMR 实战
+18_Conditioning_analysis.md: 条件分析
+17_colocalization.md: 共定位
+21_twas.md: FUSION 与全转录组关联研究
+25_singlecell.md: 单细胞基因组学整合
+Topics: 专题
+36_alleles.md: 等位基因
+57_chrX.md: chrX、chrY 和 chrMT
+19_ld.md: 连锁不平衡（LD）
+13_heritability.md: 遗传力的概念
+20_power_analysis.md: 统计功效
+15_winners_curse.md: 赢家诅咒
+22_bias.md: 偏倚
+28_relatedness.md: 亲缘关系与样本结构
+26_normalization.md: 表型标准化
+55_measure_of_effect.md: 效应度量
+LiftOver: 坐标转换
+38_coordinate_system.md: 坐标系
+37_liftover.md: 基因组坐标转换
+LiftOver.md: UCSC LiftOver 工具
+Assignments: 作业
+95_Assignment.md: 千人基因组 PCA
+96_Assignment2.md: 课堂报告
+Recommended reading: 推荐阅读
+90_Recommended_Reading.md: 教材与综述
+glossary.md: 中英文术语表

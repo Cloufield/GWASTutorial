@@ -38,7 +38,7 @@ PCA aims to find the **orthogonal directions of maximum variance** and project t
 
     Interactive version (pan/zoom): regenerate with `python3 plot_pca_interactive.py` in the `05_PCA` folder.
 
-    <iframe src="../assets/plots/05_pca/pca_illustration.html" width="100%" height="500" style="border:0;" title="PCA illustration (PC1 and PC2)"></iframe>
+    <iframe src="assets/plots/05_pca/pca_illustration.html" width="100%" height="500" style="border:0;" title="PCA illustration (PC1 and PC2)"></iframe>
 
 !!! info "Interpretation of PCs" 
     **The first principal component** of a set of p variables, presumed to be jointly normally distributed, is the derived variable formed as a linear combination of the original variables that **explains the most variance**. The second principal component explains the most variance in what is left once the effect of the first component is removed, and we may proceed through p iterations until all the variance is explained.
@@ -335,7 +335,7 @@ For plotting using Python:
 
     Interactive plot (pan/zoom, hover sample ID): same setup as [plot_PCA.ipynb](https://github.com/Cloufield/GWASTutorial/blob/main/05_PCA/plot_PCA.ipynb) — projected **`PC1_AVG`** / **`PC2_AVG`** from `plink_results_projected.sscore`, merged with `01_Dataset/integrated_call_samples_v3.20130502.ALL.panel`, **EAS** only, colored by **`pop`**. Regenerate with `python3 plot_pca_interactive.py` in the `05_PCA` folder.
 
-    <iframe src="../assets/plots/05_pca/pc1_pc2_eas.html" width="100%" height="580" style="border:0;" title="PC1 vs PC2 (1KG EAS)"></iframe>
+    <iframe src="assets/plots/05_pca/pc1_pc2_eas.html" width="100%" height="580" style="border:0;" title="PC1 vs PC2 (1KG EAS)"></iframe>
 
     Note : We only used a small proportion of all available variants. This figure only very roughly shows the population structure in East Asia.
  

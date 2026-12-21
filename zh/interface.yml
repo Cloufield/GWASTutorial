@@ -1,0 +1,29 @@
+credit: 本页由 ChatGPT 翻译
+original: 英文原文
+terms: 术语对照表
+glossary: 中英文术语表
+compiled: 本表由 ChatGPT 整理
+filter: 查找术语
+placeholder: 输入中文、英文或缩写
+columns: [英文全称, 缩写, 中文译名, 简短释义]
+copyright: © 2022–2026 GWASTutorial 贡献者 · 原创代码与文字采用 MIT 许可协议 · 第三方材料遵循各自条款
+traits:
+  Type 2 diabetes: 2 型糖尿病
+  Rheumatoid arthritis: 类风湿关节炎
+counts: "{trait} **{cases:,}** 例病例和 **{controls:,}** 例对照"
+index: 索引
+paper: 论文
+studies: [性状, 队列, N, 基因组版本, 研究, 章节]
+resources: [资源, 使用说明, 章节]
+downloads: GWAS 下载与验证日期
+bundled: 随附文件与 SHA-256 校验值
+public: 公开参考数据下载与校验值
+gene: 基因位置校验值
+status:
+  Manifest only: 仅有清单
+  Header only: 仅检查表头
+  Bundled ZIP verified: 随附压缩包已校验
+  Bundled file inspected: 已检查随附文件
+  MD5 verified: MD5 已校验
+  SHA-256 verified: SHA-256 已校验
+  verified: 已校验

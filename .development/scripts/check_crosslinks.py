@@ -78,6 +78,7 @@ def export_chapter_links(docs_dir: Path) -> None:
             return name + (match[2] or "")
 
         converted = pattern.sub(page_link, text)
+        converted = converted.replace('<iframe src="../assets/plots/', '<iframe src="assets/plots/')
         converted = converted.replace("](../docs/images/", "](images/")
 
         prefix = "docs/" if page.name == "index.md" else "../docs/"
@@ -198,3 +199,4 @@ if __name__ == "__main__":
 # Correction 2026-12-21 Resolve image links relative to the exported homepage.
 # Correction 2026-12-21 Keep first-GWAS links and their section anchors in the local site.
 # Correction 2026-12-21 Resolve the phasing and imputation chapters locally in the workflow map.
+# Correction 2026-12-21 Resolve embedded plots relative to the Markdown file.

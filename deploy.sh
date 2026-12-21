@@ -27,13 +27,13 @@ python3 scripts/render_notices.py
 # Temporarily disabled: links Key terms to GWAS Dictionary URLs in docs/**/*.md
 # python3 .development/dictionary/expand_key_terms.py
 python3 .development/scripts/check_crosslinks.py --export-chapter-links || exit 1
+python3 scripts/bilingual.py export
 if [[ "${1:-}" == --export ]]; then exit 0; fi
 python3 .development/scripts/extract_kg.py
 python3 .development/scripts/lint_module.py || exit 1
-if [[ "${1:-}" == --build ]]; then
-    zensical build --clean
-else
-    zensical serve -a 127.0.0.1:9999
+python3 scripts/bilingual.py build
+if [[ "${1:-}" != --build ]]; then
+    python3 scripts/bilingual.py serve
 fi
 
 # Correction
@@ -41,3 +41,4 @@ fi
 # Correction 2026-12-21 Include both chapters, stop on errors and support noninteractive export and builds.
 # Correction 2026-12-21 Refresh the data reference on export and build.
 # Correction 2026-12-21 Export the license and third-party notices.
+# Correction 2026-12-21 Build and preview both languages together.
