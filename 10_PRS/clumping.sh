@@ -19,8 +19,8 @@ plink \
     --memory 4000 \
     --out 1kgeas
 
-awk 'NR!=1{print $3}' 1kgeas.clumped >  1kgeas.valid.snp
-awk '{print $1,$4}' ${sumStats} > SNP.pvalue
+awk 'NR>1 && NF>=3{print $3}' 1kgeas.clumped >  1kgeas.valid.snp
+awk 'NR>1 {print $1,$4}' ${sumStats} > SNP.pvalue
 
 echo "pT0.001 0 0.001" > range_list 
 echo "pT0.05 0 0.05" >> range_list
@@ -45,6 +45,12 @@ plink2 \
 # Then we calculate the first 5 PCs
 plink2 \
     --bfile ${plinkFile} \
+    --maf 0.05 \
     --extract 1kgeas.prune.in \
     --pca 5 \
     --out 1kgeas
+
+# Correction
+# 2026-12-21 A13 Separated PLINK 2 scoring from legacy profiles and avoided filename collisions.
+
+# Correction 2026-12-21 Skip header and blank clumping rows.

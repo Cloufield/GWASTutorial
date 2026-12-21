@@ -81,17 +81,19 @@ Since the variants are not normalized and also have many duplications, we need t
 
 !!! example "Re-align with the reference genome, normalize variants and remove duplications" 
     ```
-    #!/bin/bash
+    set -euo pipefail
     for chr in $(seq 1 22)
     do
-        bcftools norm -m-any --check-ref w -f human_g1k_v37.fasta \
+        bcftools norm -m-any --check-ref e -f human_g1k_v37.fasta \
           ALL.chr"${chr}".phase3_shapeit2_mvncall_integrated_v5a.20130502.genotypes.vcf.gz | \
-          bcftools annotate -I +'%CHROM:%POS:%REF:%ALT' | \
-            bcftools norm -Ob --rm-dup both \
+          bcftools annotate -I '%CHROM:%POS:%REF:%ALT' | \
+            bcftools norm -Ob --rm-dup exact \
               > ALL.chr"${chr}".phase3_shapeit2_mvncall_integrated_v5a.20130502.genotypes.bcf 
-        bcftools index ALL.chr"${chr}".phase3_shapeit2_mvncall_integrated_v5a.20130502.genotypes.bcf
+        bcftools index -f ALL.chr"${chr}".phase3_shapeit2_mvncall_integrated_v5a.20130502.genotypes.bcf
     done
     ```
+
+After splitting and reference normalization, overwrite IDs for every allele and remove exact duplicates. Distinct ALT alleles at the same position remain separate. Review conflicting metadata before keeping the first record.
 
 ---
 
@@ -127,7 +129,7 @@ Strict masks are [in this directory](https://ftp.1000genomes.ebi.ac.uk/vol1/ftp/
     This mask was developed in the 1KG main paper and it is well explained in https://www.biostars.org/p/219634/
 
 !!! tip
-    Use `plink --make-set` option with the `BED` files to extract SNPs in the strict mask.
+    For SNVs convert BED `[start,end)` to PLINK’s 1-based closed interval `[start+1,end]` and append a set name. For example, `chr1 9 10` includes position 10 only. `04_extract_strict_mask.sh` rebuilds both variant lists on every run and keeps only coordinate-based marker IDs.
 
 ---
 
@@ -176,3 +178,8 @@ Draw PC1 - PC2 plot and color each individual by ancestry information (from ALL.
 
 - https://www.biostars.org/p/335605/
 - 1000 Genomes Project Consortium. "A global reference for human genetic variation." Nature 526.7571 (2015): 68.
+
+## Correction
+
+- **2026-12-21 · A36** Converted half-open BED intervals to named PLINK ranges.
+- **2026-12-21 · A65** Assigned normalized IDs and removed exact duplicates only.

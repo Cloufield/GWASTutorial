@@ -1,0 +1,404 @@
+{
+  "format": 1,
+  "correction": "2026-12-21 · Shared sources for the tutorial and data preparation.",
+  "chapters": {
+    "01": "01_Dataset.md",
+    "04": "04_Data_QC.md",
+    "05": "05_PCA.md",
+    "06": "06_Association_tests.md",
+    "07": "07_Annotation.md",
+    "08": "08_LDSC.md",
+    "09": "09_Gene_based_analysis.md",
+    "10": "10_PRS.md",
+    "13": "13_heritability.md",
+    "16": "16_mendelian_randomization.md",
+    "21": "21_twas.md",
+    "41": "https://github.com/Cloufield/GWASTutorial/blob/main/41_variant_databases/README.md",
+    "30": "Phasing.md",
+    "31": "Imputation.md",
+    "37": "LiftOver.md",
+    "45": "https://github.com/Cloufield/GWASTutorial/blob/main/45_functional_interpretation/SMR.md",
+    "11": "11_meta_analysis.md"
+  },
+  "bbj": {
+    "name": "BioBank Japan",
+    "population": "Japanese",
+    "build": "GRCh37",
+    "release": "Sakaue, Kanai et al. (2021)",
+    "paper": "https://pubmed.ncbi.nlm.nih.gov/34594039/",
+    "base": "https://ftp.ebi.ac.uk/pub/databases/gwas/summary_statistics/GCST90018001-GCST90019000/",
+    "checked": "2026-12-21",
+    "studies": {
+      "HDLC": {
+        "label": "HDL-C",
+        "accession": "GCST90018736",
+        "n": 74970,
+        "size": 242496921,
+        "md5": "96305e218176d5cd3ad2d5db0353a69f",
+        "chapters": [
+          "08",
+          "09"
+        ]
+      },
+      "LDLC": {
+        "label": "LDL-C",
+        "accession": "GCST90018741",
+        "n": 72866,
+        "size": 242379780,
+        "md5": "0f944939023957235394711d42e3ccd3",
+        "chapters": [
+          "08"
+        ]
+      },
+      "T2D": {
+        "label": "Type 2 diabetes",
+        "accession": "GCST90018706",
+        "n": 177415,
+        "size": 528942166,
+        "md5": "d220e62e31f5c68687112517f87fb858",
+        "chapters": [
+          "10",
+          "16",
+          "45"
+        ],
+        "cases": 45383,
+        "controls": 132032
+      },
+      "RA": {
+        "label": "Rheumatoid arthritis",
+        "accession": "GCST90018690",
+        "n": 178616,
+        "size": 527560413,
+        "md5": "02000d7bf414ee34af3f76640a88f885",
+        "chapters": [
+          "13"
+        ],
+        "cases": 5348,
+        "controls": 173268
+      }
+    },
+    "status": "MD5 verified"
+  },
+  "koges": {
+    "name": "KoGES",
+    "label": "BMI",
+    "population": "Korean",
+    "build": "GRCh37",
+    "n": 72282,
+    "release": "Nam et al. (2022)",
+    "paper": "https://pubmed.ncbi.nlm.nih.gov/36777999/",
+    "source": "https://koges.leelabsg.org/pheno/KoGES_BMI",
+    "assembly_source": "https://koges.leelabsg.org/about",
+    "url": "https://koges.leelabsg.org/download/KoGES_BMI",
+    "file": "koges_bmi.txt.gz",
+    "checked": "2026-12-21",
+    "status": "Header only",
+    "chapters": [
+      "16"
+    ]
+  },
+  "resources": {
+    "sample": {
+      "section": "sample",
+      "name": "1KG EAS genotypes",
+      "source": "https://github.com/Cloufield/GWASTutorial/blob/main/01_Dataset/1KG.EAS.auto.snp.norm.nodup.split.rare002.common015.missing.zip",
+      "detail": "504 East Asian participants · 1,235,116 autosomal variants · GRCh37",
+      "chapters": [
+        "01",
+        "04",
+        "05",
+        "06",
+        "10",
+        "45"
+      ],
+      "file": "1KG.EAS.auto.snp.norm.nodup.split.rare002.common015.missing.zip",
+      "url": "https://www.dropbox.com/scl/fi/41ep8xbdccp9xw5epim19/{file}?rlkey=tklapxwypeg79b1sx03o6ycs7&dl=1",
+      "sha256": "06a511a4def93248a3a6521726c3ad2453a1a3b4ea80eb68cd0928728f84c895",
+      "checked": "2026-12-21",
+      "status": "Bundled ZIP verified",
+      "paper": "https://pubmed.ncbi.nlm.nih.gov/26432245/"
+    },
+    "binary": {
+      "section": "sample",
+      "name": "Simulated B1",
+      "source": "https://github.com/Cloufield/GWASTutorial/blob/main/01_Dataset/1kgeas_binary.txt",
+      "detail": "504 rows before QC · 1kgeas_binary.txt",
+      "chapters": [
+        "01",
+        "06"
+      ],
+      "sha256": "28075b9eb821eeea997898064f2d7571428430b4848bc545b549a237faeb4859",
+      "file": "1kgeas_binary.txt",
+      "checked": "2026-12-21",
+      "status": "Bundled file inspected"
+    },
+    "t2d_pheno": {
+      "section": "sample",
+      "name": "Simulated T2D",
+      "source": "https://github.com/Cloufield/GWASTutorial/blob/main/01_Dataset/t2d/1kgeas_t2d.txt",
+      "detail": "504 rows before QC · t2d/1kgeas_t2d.txt",
+      "chapters": [
+        "10"
+      ],
+      "sha256": "9315525289551818e13094b167695c2e8a8dbbb6e413138462d63cd170614899",
+      "file": "t2d/1kgeas_t2d.txt",
+      "checked": "2026-12-21",
+      "status": "Bundled file inspected"
+    },
+    "hm3": {
+      "section": "ld",
+      "name": "HapMap3 rsID map",
+      "source": "https://raw.githubusercontent.com/Cloufield/gwaslab/ef4508d9a3f22b811f771db7ce4d6ef7ccb49a62/src/gwaslab/data/hapmap3_SNPs/hapmap3_db150_hg19.snplist.gz",
+      "detail": "GWASLab · dbSNP 150 · GRCh37 coordinates and alleles",
+      "chapters": [
+        "08",
+        "09",
+        "13",
+        "16"
+      ],
+      "file": "hapmap3_db150_hg19.snplist.gz",
+      "sha256": "a83f51b02e52da1ea5f8e7695b4f435971c88b691c3de6dcb4c9e1c6df26cdf5",
+      "checked": "2026-12-21",
+      "status": "SHA-256 verified"
+    },
+    "alleles": {
+      "section": "ld",
+      "name": "HapMap3 allele list",
+      "detail": "w_hm3.snplist · LDSC allele alignment",
+      "chapters": [
+        "08",
+        "13"
+      ],
+      "record": 7773502,
+      "file": "w_hm3.snplist.gz",
+      "md5": "153ecc2bcfa740afafe656e6a384d769",
+      "target": "w_hm3.snplist",
+      "pattern": null,
+      "checked": "2026-12-21",
+      "status": "MD5 verified"
+    },
+    "weights": {
+      "section": "ld",
+      "name": "EAS regression weights",
+      "detail": "1000 Genomes Phase 3 · HapMap3 without MHC",
+      "chapters": [
+        "08"
+      ],
+      "record": 10515792,
+      "file": "1000G_Phase3_EAS_weights_hm3_no_MHC.tgz",
+      "md5": "1afefdf921b918633fd1aab21455e21a",
+      "target": "1000G_Phase3_EAS_weights_hm3_no_MHC",
+      "pattern": "weights.EAS.hm3_noMHC.{}.l2.ldscore.gz",
+      "checked": "2026-12-21",
+      "status": "MD5 verified"
+    },
+    "plink": {
+      "section": "ld",
+      "name": "EAS PLINK files",
+      "detail": "1000 Genomes Phase 3 · allele frequencies",
+      "chapters": [
+        "08"
+      ],
+      "record": 10515792,
+      "file": "1000G_Phase3_EAS_plinkfiles.tgz",
+      "md5": "abf52fba6416622ea0757ca9aca51a87",
+      "target": "1000G_Phase3_EAS_plinkfiles",
+      "pattern": "1000G.EAS.QC.{}.frq",
+      "checked": "2026-12-21",
+      "status": "Manifest only"
+    },
+    "baseline": {
+      "section": "ld",
+      "name": "EAS baseline v1.2",
+      "detail": "1000 Genomes Phase 3 · partitioned LD scores",
+      "chapters": [
+        "08"
+      ],
+      "record": 10515792,
+      "file": "1000G_Phase3_EAS_baseline_v1.2_ldscores.tgz",
+      "md5": "f82465c27af47f662ea39e4637dbc10d",
+      "target": "1000G_Phase3_EAS_baseline_v1_2_ldscores",
+      "pattern": "baseline.{}.l2.ldscore.gz",
+      "checked": "2026-12-21",
+      "status": "Manifest only"
+    },
+    "eas_ld": {
+      "section": "ld",
+      "name": "EAS LD scores",
+      "source": "08_LDSC.md#download-reference-files",
+      "detail": "Standard LDSC · Broad · requester pays",
+      "chapters": [
+        "08",
+        "13"
+      ],
+      "uri": "gs://broad-alkesgroup-public-requester-pays/LDSCORE/eas_ldscores.tar.bz2",
+      "status": "Billing required"
+    },
+    "cahoy": {
+      "section": "ld",
+      "name": "Cahoy EAS LD scores",
+      "source": "08_LDSC.md#download-reference-files",
+      "detail": "Cell-type LDSC · Broad · requester pays",
+      "chapters": [
+        "08"
+      ],
+      "uri": "gs://broad-alkesgroup-public-requester-pays/LDSCORE/LDSC_SEG_ldscores/Cahoy_EAS_1000Gv3_ldscores.tar.gz",
+      "status": "Billing required"
+    },
+    "magma": {
+      "section": "ld",
+      "name": "MAGMA EAS panel",
+      "source": "https://zenodo.org/records/24716621",
+      "detail": "g1000_eas · pair with NCBI37 gene locations",
+      "chapters": [
+        "09"
+      ]
+    },
+    "fusion_ld": {
+      "section": "ld",
+      "name": "FUSION LD panel",
+      "source": "https://data.broadinstitute.org/alkesgroup/FUSION/LDREF.tar.bz2",
+      "detail": "LDREF · match the GWAS ancestry",
+      "chapters": [
+        "21"
+      ]
+    },
+    "shapeit": {
+      "section": "ld",
+      "name": "SHAPEIT2 reference",
+      "source": "https://mathgen.stats.ox.ac.uk/genetics_software/shapeit/shapeit.html",
+      "detail": "Phasing · match the phased haplotypes and genetic map to GRCh37",
+      "chapters": [
+        "30"
+      ]
+    },
+    "minimac": {
+      "section": "ld",
+      "name": "Imputation panels",
+      "source": "https://imputationserver.sph.umich.edu/",
+      "detail": "Michigan Imputation Server · check panel, assembly and access terms",
+      "chapters": [
+        "31"
+      ]
+    },
+    "dbsnp": {
+      "section": "annotation",
+      "name": "dbSNP",
+      "source": "https://www.ncbi.nlm.nih.gov/snp/",
+      "detail": "Variant identifiers · record both dbSNP release and assembly",
+      "chapters": [
+        "07",
+        "41"
+      ]
+    },
+    "vep": {
+      "section": "annotation",
+      "name": "Ensembl VEP",
+      "source": "https://ftp.ensembl.org/pub/release-115/variation/indexed_vep_cache/",
+      "detail": "Human cache · match the VEP version and GRCh37 FASTA",
+      "chapters": [
+        "07"
+      ]
+    },
+    "gencode": {
+      "section": "annotation",
+      "name": "GENCODE v19",
+      "source": "https://www.gencodegenes.org/human/release_19.html",
+      "detail": "Optional transcript annotation · GRCh37.p13",
+      "chapters": [
+        "07"
+      ]
+    },
+    "msigdb": {
+      "section": "annotation",
+      "name": "MSigDB",
+      "source": "https://www.gsea-msigdb.org/gsea/msigdb/",
+      "detail": "Human v2022.1 · Entrez GMT · registration may be required",
+      "chapters": [
+        "09"
+      ]
+    },
+    "gtex": {
+      "section": "qtl",
+      "name": "GTEx cis-eQTL",
+      "source": "https://gtexportal.org/home/downloads",
+      "detail": "Choose tissue, release and assembly before matching variants",
+      "chapters": [
+        "45"
+      ]
+    },
+    "fusion_weights": {
+      "section": "qtl",
+      "name": "GTEx whole blood",
+      "source": "https://data.broadinstitute.org/alkesgroup/FUSION/WGT/GTEx.Whole_Blood.tar.bz2",
+      "detail": "FUSION expression prediction weights for TWAS",
+      "chapters": [
+        "21"
+      ]
+    },
+    "mqtl": {
+      "section": "qtl",
+      "name": "EAS blood mQTL",
+      "source": "https://yanglab.westlake.edu.cn/software/smr/",
+      "detail": "Hatton et al. (2024) · confirm assembly from the provider",
+      "chapters": [
+        "45"
+      ],
+      "file": "EAS.tar.gz",
+      "url": "https://yanglab.westlake.edu.cn/data/SMR/EAS.tar.gz",
+      "paper": "https://pubmed.ncbi.nlm.nih.gov/38548728/",
+      "checked": "2026-12-21",
+      "status": "HTTP 403"
+    },
+    "fasta": {
+      "section": "genome",
+      "name": "1000 Genomes FASTA",
+      "source": "https://ftp.1000genomes.ebi.ac.uk/vol1/ftp/technical/reference/human_g1k_v37.fasta.gz",
+      "detail": "human_g1k_v37 · GRCh37",
+      "chapters": [
+        "30"
+      ],
+      "index": "https://ftp.1000genomes.ebi.ac.uk/vol1/ftp/technical/reference/human_g1k_v37.fasta.fai"
+    },
+    "chain": {
+      "section": "genome",
+      "name": "UCSC liftOver chain",
+      "source": "https://hgdownload.soe.ucsc.edu/goldenPath/hg19/liftOver/hg19ToHg38.over.chain.gz",
+      "detail": "hg19 → hg38 · use the chain in this direction only",
+      "chapters": [
+        "37"
+      ]
+    },
+    "pgc": {
+      "section": "other",
+      "name": "Schizophrenia",
+      "source": "https://data.broadinstitute.org/alkesgroup/FUSION/SUM/PGC2.SCZ.sumstats",
+      "detail": "PGC2 · FUSION example",
+      "chapters": [
+        "21"
+      ]
+    },
+    "metal": {
+      "section": "other",
+      "name": "Synthetic METAL example",
+      "source": "11_meta_analysis.md#metal",
+      "detail": "Three fictional cohorts · bundled TSV files",
+      "chapters": [
+        "11"
+      ]
+    },
+    "magma_gene": {
+      "section": "annotation",
+      "name": "MAGMA gene locations",
+      "source": "https://github.com/cadeleeuw/MAGMA/blob/main/auxiliary/NCBI37.3.gene.loc",
+      "file": "NCBI37.3.gene.loc",
+      "detail": "GRCh37 · 19,210 rows · download from the authors",
+      "checked": "2026-12-21",
+      "status": "verified",
+      "sha256": "127b4db8f965ab55553c0cb5201633d9f695434076dd85bc1bdf4be5bd127255",
+      "chapters": [
+        "09"
+      ]
+    }
+  }
+}

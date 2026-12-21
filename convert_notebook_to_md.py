@@ -14,14 +14,6 @@ from pathlib import Path
 from typing import Optional, Tuple, Dict, List, Any
 from html.parser import HTMLParser
 
-try:
-    import nbformat
-    from nbconvert import MarkdownExporter
-    from traitlets.config import Config
-except ImportError:
-    print("Error: nbformat and nbconvert are required.")
-    print("Install them with: pip install nbformat nbconvert")
-    exit(1)
 
 
 class TableHTMLParser(HTMLParser):
@@ -258,7 +250,7 @@ def convert_notebook_to_md(
     if not ipynb_path.exists():
         raise FileNotFoundError(f"Notebook not found: {ipynb_path}")
 
-    notebook_base = ipynb_path.stem
+    notebook_base = "prs_legacy_example" if ipynb_path.stem == "prs_evaluation" else ipynb_path.stem
     notebook_dir = ipynb_path.parent
 
     # Determine output markdown path
@@ -302,7 +294,10 @@ def convert_notebook_to_md(
         
         elif cell_type == 'code':
             if cell_content.strip():
-                language = 'python'
+                metadata = notebook.get("metadata", {})
+                kernel = metadata.get("kernelspec", {})
+                name = metadata.get("language_info", {}).get("name") or kernel.get("language") or kernel.get("name", "")
+                language = "r" if name.lower() in {"r", "ir"} else "python"
                 if cell_content.strip().startswith('%%'):
                     first_line = cell_content.split('\n')[0]
                     if 'bash' in first_line or 'sh' in first_line:
@@ -454,6 +449,8 @@ def convert_all_notebooks(
             if output_dir:
                 rel_path = notebook.relative_to(root_dir)
                 md_path = output_dir / rel_path.with_suffix('.md')
+                if rel_path.stem == 'prs_evaluation':
+                    md_path = md_path.with_name('prs_legacy_example.md')
                 md_path.parent.mkdir(parents=True, exist_ok=True)
             else:
                 md_path = None
@@ -587,3 +584,7 @@ Examples:
 
 if __name__ == '__main__':
     main()
+
+# Correction
+# 2026-12-21 A13 Separated PLINK 2 scoring from legacy profiles and avoided filename collisions.
+# 2026-12-21 A67 Used the notebook kernel to label exported R code.

@@ -1,0 +1,24 @@
+/site/
+/.cache/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Correction 2026-12-21 Ignore generated sites and interpreter caches only.
+
+/.gwas-data/
+/*_*/GCST*.tsv.gz
+# Correction 2026-12-21 Keep Catalog downloads and chapter-specific conversions local.
+
+/01_Dataset/t2d/1kgeas_t2d.par
+/01_Dataset/t2d/t2d_bbj.txt.gz
+/01_Dataset/t2d/t2d_causal.txt
+/01_Dataset/t2d/t2d_casual.txt
+/11_meta_analysis/GlucoseExample/DGI_three_regions.txt
+/11_meta_analysis/GlucoseExample/MAGIC_FUSION_Results.txt.gz
+/11_meta_analysis/GlucoseExample/magic_SARDINIA.tbl
+/11_meta_analysis/GlucoseExample/synthetic_ivw_*.tbl*
+/19_ld/magma_genloc37/
+# Correction 2026-12-21 Keep legacy inputs, external references and METAL output local.

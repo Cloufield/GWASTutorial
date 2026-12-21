@@ -24,15 +24,10 @@ Unlike standard linear regression models that assume independence between indivi
 
 The general LMM framework for GWAS can be written as:
 
-$$y = X\beta + Zu + \epsilon$$
+$$ y=X\alpha+g\beta+Wu+\epsilon,\qquad
+u\sim N(0,I_M\sigma_g^2/M),\quad \epsilon\sim N(0,I_n\sigma_e^2). $$
 
-where:
-- $y$ is the phenotype vector
-- $X$ is the genotype matrix for the variant being tested (fixed effect)
-- $\beta$ is the genetic effect of interest
-- $Z$ is the design matrix for random effects
-- $u \sim N(0, \sigma_g^2 K)$ represents random effects with covariance matrix $K$ (kinship/genetic relationship matrix)
-- $\epsilon \sim N(0, \sigma_e^2 I)$ is the residual error
+Here $X$ contains the intercept and covariates, $g$ is the tested dosage and $W$ contains $M$ standardized background markers in $n$ individuals. With independent random terms, $Wu$ has covariance $(WW^\top/M)\sigma_g^2$. Relatedness can invalidate naive standard errors even with unbiased coefficients. A mixed model addresses covariance but does not remove every source of confounding.
 
 ---
 
@@ -40,3 +35,8 @@ where:
 ## Key terms
 
 Linear mixed model (LMM), fixed effect, random effect, kinship matrix, genetic relationship matrix (GRM), population stratification, cryptic relatedness, variance component, GWAS
+
+## Correction
+
+- **2026-12-21 · A30** Scaled marker variance by marker count and separated fixed effects.
+- **2026-12-21 · A49** Separated residual dependence from confounding.

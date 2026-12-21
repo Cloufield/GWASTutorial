@@ -78,12 +78,12 @@ else
 fi
 
 if [ -f "$UNMAPPED_BED" ]; then
-    FAILED_COUNT=$(wc -l < "$UNMAPPED_BED")
+    FAILED_COUNT=$(awk 'NF && !/^#/ {n++} END {print n+0}' "$UNMAPPED_BED")
     echo "Failed:                   $FAILED_COUNT"
     if [ "$FAILED_COUNT" -gt 0 ]; then
         echo ""
         echo "First 5 failed positions:"
-        head -5 "$UNMAPPED_BED" | sed 's/^/  /'
+        awk 'NF && !/^#/ {print "  " $0; if (++n==5) exit}' "$UNMAPPED_BED"
     fi
 else
     echo "Failed:                   0"
@@ -106,3 +106,6 @@ echo "  Output BED (hg38):    $OUTPUT_BED"
 echo "  Unmapped positions:   $UNMAPPED_BED"
 echo ""
 echo "Done!"
+
+# Correction
+# 2026-12-21 A32 Bound UCSC reasons to the following interval and counted records once.

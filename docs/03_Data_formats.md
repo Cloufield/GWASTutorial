@@ -338,7 +338,7 @@ The BED format is the standard format for PLINK 1.9 analyses due to its signific
     ```
 
 !!! example "`.bed`"
-    The BED file is the binary representation of genotype calls at biallelic variants. The first three bytes are a magic number (0x6c, 0x1b, 0x01) that identifies the file format. The rest of the file contains genotype data: a sequence of V blocks (one per variant) of N/4 (rounded up) bytes each, where V is the number of variants and N is the number of samples. Each block stores genotypes for all samples at that variant position, with 2 bits per genotype (00=homozygote for allele 1, 01=heterozygote, 10=homozygote for allele 2, 11=missing).
+    The BED file is the binary representation of genotype calls at biallelic variants. The first three bytes are a magic number (0x6c, 0x1b, 0x01) that identifies the file format. The rest of the file contains genotype data: a sequence of V blocks (one per variant) of N/4 (rounded up) bytes each, where V is the number of variants and N is the number of samples. Each block stores genotypes for all samples at that variant position, with 2 bits per genotype (00=homozygote for allele 1, 01=missing, 10=heterozygote, 11=homozygote for allele 2). Read the least significant pair first. Alleles 1 and 2 refer to BIM columns 5 and 6. At 1:14930:A:G the 504 calls decode to 4 GG, 407 GA, 91 AA and 2 missing.
     ```
     hexdump -C 1KG.EAS.auto.snp.norm.nodup.split.rare002.common015.missing.bed | head
     00000000  6c 1b 01 ff ff bf bf ff  ff ff ef fb ff ff ff fe  |l...............|
@@ -404,3 +404,7 @@ VCF, PLINK, FASTA, FASTQ, BAM, BGEN, Genotype Imputation, Genotype Dosage, GWAS 
 - Danecek, P., et al. (2021). Twelve years of SAMtools and BCFtools. *GigaScience*, 10(2), giab008.
 - Purcell, S., et al. (2007). PLINK: a tool set for whole-genome association and population-based linkage analyses. *AJHG*, 81(3), 559-575.
 - Chang, C. C., et al. (2015). Second-generation PLINK. *GigaScience*, 4(1), s13742-015-0047-8.
+
+## Correction
+
+- **2026-12-21 · A01** Corrected BED bit pairs and the first SNP’s genotype counts.

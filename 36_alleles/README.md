@@ -55,9 +55,8 @@ Understanding allele terminology is crucial in GWAS analysis. These concepts are
 **Key points:**
 
 - The distinction between major and minor is based on **allele frequency in a specific population of a certain size**
-- PLINK1.9 uses major and minor allele concepts. The software automatically calculates frequencies and may reorder alleles when processing raw data
-- When using PLINK1.9's `--frq` option, the output shows MAF (minor allele frequency), which **will not exceed 0.5**
-- In PLINK1.9, A1 is the minor allele and A2 is the major allele, so MAF refers to the frequency of A1 (minor allele)
+- PLINK 1.9 may reorder alleles by frequency. Its `--freq` report ordinarily gives the A1 frequency under `MAF`.
+- With `--keep-allele-order` or explicit allele assignment, A1 can have frequency above 0.5. For a biallelic SNP, minor frequency is the smaller of the two frequencies. Verify A1, A2, REF and the tested allele in the actual files.
 
 **Example PLINK1.9 output:**
 ```
@@ -72,7 +71,7 @@ CHR    SNP    A1   A2          MAF  NCHROBS
 
 **Reference allele** refers to the allele at that position in **a specific reference genome**. All other alleles at that position are called alternative alleles. **Note: reference and alternative alleles are unrelated to frequency - the only determining factor is the chosen reference genome**. While reference genome alleles are often major alleles, this is coincidental and should not be used to equate major and reference alleles. Some reference alleles can be minor alleles in a given population.
 
-Unlike PLINK1.9, PLINK2 uses reference and alternative allele concepts. When processing data, it does not automatically reorder alleles based on frequency. When using PLINK2's `--frq` option, the output shows alternative allele frequency (not MAF), with **values ranging from [0,1]**.
+Unlike PLINK1.9, PLINK2 uses reference and alternative allele concepts. When processing data, it does not automatically reorder alleles based on frequency. When using PLINK2's `--freq` option, the output shows alternative allele frequency (not MAF), with **values ranging from [0,1]**.
 
 **Example PLINK2 output:**
 ```
@@ -184,3 +183,8 @@ Understanding these three groups of concepts will help you navigate allele termi
 
 !!! warning "Critical Reminder"
     Due to the inconsistent naming conventions across software and databases, **always verify allele designations by checking the documentation of your specific data source or software**. Do not assume naming conventions are universal.
+
+## Correction
+
+- **2026-12-21 · A54** Distinguished A1 frequency from minor allele frequency.
+- **2026-12-21 · A54** Corrected the PLINK 2 frequency command in the reference-allele example.

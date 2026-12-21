@@ -3,7 +3,7 @@
   "title": "Gene and gene-set analysis",
   "type": "hands_on",
   "source_readme": "09_Gene_based_analysis/README.md",
-  "primary_script": "run_gene_analysis.sh",
+  "primary_script": "0_format.sh",
   "prerequisites": [
     "08_LDSC"
   ],
@@ -84,6 +84,11 @@
       "id": "09_Gene_based_analysis.step_gene_set_level_analysis",
       "kind": "Step",
       "label": "Gene-set level analysis"
+    },
+    {
+      "id": "09_Gene_based_analysis.step_format",
+      "kind": "Step",
+      "label": "format"
     }
   ],
   "edges": [
@@ -150,6 +155,11 @@
     {
       "from": "09_Gene_based_analysis.step_gene_based_analysis",
       "to": "09_Gene_based_analysis.step_gene_set_level_analysis",
+      "type": "documents_step"
+    },
+    {
+      "from": "09_Gene_based_analysis.step_gene_set_level_analysis",
+      "to": "09_Gene_based_analysis.step_format",
       "type": "documents_step"
     }
   ]

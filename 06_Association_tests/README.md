@@ -79,11 +79,13 @@ $$
     <img width="900" alt="image" src="https://github.com/Cloufield/GWASTutorial/assets/40289485/d5092f82-c5b5-4f08-873e-c2942955e634">
 
 
-For binary traits, we can utilize the logistic regression model to test associations:
+For binary traits write $Y_i \mid G_i,X_i \sim \mathrm{Bernoulli}(p_i)$ with
 
-$$ 
-logit(p) = G\beta_G + X\beta_X + e
 $$
+\log\frac{p_i}{1-p_i}=\alpha+G_i\beta_G+X_i^\top\beta_X.
+$$
+
+The conditional variance is $p_i(1-p_i)$. Each additional counted allele multiplies the conditional odds by $\exp(\beta_G)$.
 
 !!! info "Linear regression and logistic regression"
     <img width="900" alt="image" src="https://github.com/Cloufield/GWASTutorial/assets/40289485/1b902ad6-db06-44f7-9215-43b13a1a4fea">
@@ -95,10 +97,10 @@ $$
 
 !!! note "Required data and tools"
 
-    - **Data: Genotype (PLINK binary)** (`sample_data.clean`) — from [04_Data_QC](../04_Data_QC/README.md).
-    - **Data: Phenotype** (`01_Dataset/1kgeas_binary.txt`) — `FID`, `IID`, trait column `B1`; see [01_Dataset](../01_Dataset/README.md).
-    - **Data: Covariates** (`05_PCA/plink_results_projected.sscore`) — projected PCs from [05_PCA](../05_PCA/README.md).
-    - **Software: PLINK 2** (`plink2`) — `--glm` association tests; install via [04_Data_QC — Preparation](../04_Data_QC/README.md#preparation).
+    - **Data: Genotype (PLINK binary)** (`sample_data.clean`) — from [04_Data_QC](../04_Data_QC/).
+    - **Data: Phenotype** (`01_Dataset/1kgeas_binary.txt`) — `FID`, `IID`, trait column `B1`; see [01_Dataset](../01_Dataset/).
+    - **Data: Covariates** (`05_PCA/plink_results_projected.sscore`) — projected PCs from [05_PCA](../05_PCA/).
+    - **Software: PLINK 2** (`plink2`) — `--glm` association tests; install via [04_Data_QC — Preparation](../04_Data_QC/#preparation).
 
 !!! example "Phenotype and covariate files"
 
@@ -115,8 +117,8 @@ $$
     HG00419 HG00419 1
     HG00421 HG00421 1
     HG00422 HG00422 1
-    
-    Covariate file (only top PCs calculated in the previous PCA section)
+    ```
+    Projected scores (historical excerpt). Select PC1_AVG through PC5_AVG by name.
     
     ```txt title="plink_results_projected.sscore"
     #FID    IID     ALLELE_CT       NAMED_ALLELE_DOSAGE_SUM PC1_AVG PC2_AVG PC3_AVG PC4_AVG PC5_AVG PC6_AVG PC7_AVG PC8_AVG PC9_AVG  PC10_AVG
@@ -135,33 +137,42 @@ $$
 
 ## Sample script
 
-From the `06_Association_tests` folder:
+After [PCA](../05_PCA/#sample-script), run the full script from the repository root. For the manual alternative, enter `06_Association_tests` first.
 
 !!! example "Run the full pipeline"
     ```bash
-    cd 06_Association_tests
-    ./run_association_test.sh
+    bash 06_Association_tests/run_association_test.sh
     ```
 
-!!! example "Step: glm_binary (same as run_association_test.sh)"
+Check the reported `ERRCODE` counts before opening `06_Association_tests/1kgeas.B1.glm.firth` in [Visualization](../docs/Visualization.md#preparation).
+
+!!! example "Manual alternative in 06_Association_tests"
     ```bash
-    genotypeFile="../04_Data_QC/sample_data.clean"
-    phenotypeFile="../01_Dataset/1kgeas_binary.txt"
-    covariateFile="../05_PCA/plink_results_projected.sscore"
-    covariateCols=6-10
+    REPO_ROOT="$(cd .. && pwd)"
+    genotypeFile="${REPO_ROOT}/04_Data_QC/sample_data.clean"
+    phenotypeFile="${REPO_ROOT}/01_Dataset/1kgeas_binary.txt"
+    covariateFile="${REPO_ROOT}/05_PCA/plink_results_projected.sscore"
+    covariateNames=PC1_AVG,PC2_AVG,PC3_AVG,PC4_AVG,PC5_AVG
+    printf "Covariates: %s\n" "$covariateNames"
     colName="B1"
     threadnum=2
 
+    # Step: glm_binary
     plink2 \
-        --bfile ${genotypeFile} \
-        --pheno ${phenotypeFile} \
-        --pheno-name ${colName} \
+        --bfile "${genotypeFile}" \
+        --pheno "${phenotypeFile}" \
+        --pheno-name "${colName}" \
         --maf 0.01 \
-        --covar ${covariateFile} \
-        --covar-col-nums ${covariateCols} \
-        --glm hide-covar firth firth-residualize single-prec-cc \
-        --threads ${threadnum} \
+        --covar "${covariateFile}" \
+        --covar-name "${covariateNames}" \
+        --keep "${REPO_ROOT}/05_PCA/plink_results.king.cutoff.in.id" \
+        --glm hide-covar firth cols=+a1freq \
+        --threads "${threadnum}" \
         --out 1kgeas
+
+    # Count every outcome, including errors. Do not treat missing P as a null result.
+    awk 'NR==1 {for(i=1;i<=NF;i++) if($i=="ERRCODE") k=i; if(!k) exit 1; next}
+         {count[$k]++} END {for(e in count) print e, count[e]}' 1kgeas.B1.glm.firth
     ```
 
 ---
@@ -173,7 +184,7 @@ Please check https://www.cog-genomics.org/plink/2.0/assoc for more details.
 We will perform logistic regression with firth correction for a simulated binary trait under the additive model using the 1KG East Asian individuals.
 
 !!! note "Unrelated individuals"
-    For PLINK association tests, we include only unrelated individuals. This is because standard linear/logistic regression does not account for relatedness, and including related individuals can lead to inflated test statistics and false positives. Kinship-pruned samples (unrelated individuals) should be used for association testing. For datasets with related individuals, consider using [Linear Mixed Models (LMM)](https://cloufield.github.io/GWASTutorial/33_linear_mixed_model/), which can properly account for genetic relatedness.
+    `--keep` reapplies the KING cutoff list. Check retained IDs and phenotype counts in the log. A kinship cutoff limits close relatedness without guaranteeing independence.
 
 !!! note "Firth correction"
     Adding a penalty term to the log-likelihood function when fitting the logistic model results in less bias. 
@@ -192,12 +203,14 @@ We will perform logistic regression with firth correction for a simulated binary
     For quantitative traits, linear regressions will be performed and in this case, we do not need to add `firth` (since Firth correction is not applicable). 
 
 
-!!! note
-    Using the latest version of PLINK2, you need to add `firth-residualize single-prec-cc` to generate the results. (The algorithm and precision have been changed since 2023 for firth regression)
+!!! warning "Check fit failures before interpreting loci"
+    The following 2023 log, rows and plots describe the frozen run. In the chapter 12 archive, 220,793 of 1,128,732 tests failed to converge (19.56%), including simulated causal variant `2:55620927:G:A`. A missing test cannot support a null conclusion. Summarize `ERRCODE` and `OBS_CT`, inspect sparse cells, separation, covariate scaling and precision, then compare fits using full precision. Report which tests contributed to plots and downstream analyses.
 
-You will see a similar log like:
+    The updated script selects PCs by name, reapplies the sample list and uses standard Firth fitting. Check your PLINK version and output header. Treat its results as a new run.
 
-!!! example "Log"
+    In a rerun with PLINK 2.0.0-b.1.4 M1, 498 people had valid phenotypes. All 1,128,732 tested markers returned ERRCODE `.` and 62 met the genome-wide threshold. Four of five simulated markers were tested, including the previously failed chromosome 2 variant. Marker `8:97094292:C:T` was below the 1% frequency threshold. Counts refer to variants, not independent loci. Version, PCs and fitting options changed together, so this comparison cannot isolate a cause.
+
+!!! example "Historical log"
     ```txt title="1kgeas.log"
     PLINK v2.00a5.9LM AVX2 AMD (12 Dec 2023)       www.cog-genomics.org/plink/2.0/
     (C) 2005-2023 Shaun Purcell, Christopher Chang   GNU General Public License v3
@@ -281,13 +294,13 @@ Reference: Devlin, B., & Roeder, K. (1999). Genomic control for association stud
 
 In genome-wide association studies, we test millions of genetic variants for association with a trait. This creates a multiple testing problem: when performing many statistical tests, the probability of observing at least one false positive increases with the number of tests performed.
 
-To control the family-wise error rate (FWER), we need to adjust the significance threshold. The most conservative approach is the **Bonferroni correction**, which divides the nominal significance level (typically α = 0.05) by the number of independent tests performed.
+Bonferroni controls family-wise error by dividing the nominal level by the number of tests in the family, even if they are dependent.
 
 $$ 
 \alpha_{adjusted} = \frac{\alpha}{n}
 $$
 
-where $n$ is the number of independent tests.
+where $n$ counts the tests in that family.
 
 !!! info "Why 5 × 10⁻⁸?"
 
@@ -318,9 +331,9 @@ where $n$ is the number of independent tests.
 
 ## Significant loci
 
-Please check [Visualization using gwaslab](https://cloufield.github.io/GWASTutorial/Visualization/)
+Please check [Visualization using gwaslab](../docs/Visualization.md)
 
-Loci that reached genome-wide significance threshold (P value < 5e-8) :
+Examples of significant signals among successful historical tests ($P < 5 × 10^{-8}$). These are selected markers and may tag untested causal variants.
 ```
 SNPID	CHR	POS	EA	NEA	EAF	SE	Z	P	OR	N	STATUS	REF	ALT
 1:167562605:G:A	1	167562605	A	G	0.391481	0.159645	7.69462	1.419150e-14	3.415780	493	9999999	G	A
@@ -341,7 +354,7 @@ SNPID	CHR	POS	EA	NEA	EAF	SE	Z	P	OR	N	STATUS	REF	ALT
 
 To visualize the sumstats, we will create the Manhattan plot, QQ plot and regional plot.
 
-Please check for codes : [Visualization using gwaslab](https://cloufield.github.io/GWASTutorial/Visualization/)
+See [Visualization with GWASLab](../docs/Visualization.md#preparation) for setup and code.
 
 ![image](https://github.com/Cloufield/GWASTutorial/assets/40289485/40ad5aff-5ac5-4cd0-b9c2-077c0ce20e46)
 
@@ -403,7 +416,7 @@ Such a plot is especially helpful to understand the signal and loci, e.g., LD st
 
 The regional plot for the loci of 2:55513738:C:T. 
 
-Please check [Visualization using gwaslab](https://cloufield.github.io/GWASTutorial/Visualization/)
+Please check [Visualization using gwaslab](../docs/Visualization.md)
 
 ![image](https://github.com/Cloufield/GWASTutorial/assets/40289485/2aacd0b4-4a4a-485b-97bd-8548679f19e0)
 
@@ -443,3 +456,13 @@ Genetic model, additive model, dominant model, recessive model, linear regressio
 - (**Multiple testing burden / effective number of tests**) Pe'er, I., Yelensky, R., Altshuler, D., & Daly, M. J. (2008). Estimation of the multiple testing burden for genomewide association studies of nearly all common variants. *Genetic Epidemiology*, 32(4), 381–385. https://doi.org/10.1002/gepi.20303
 - (**False discovery rate**) Benjamini, Y., & Hochberg, Y. (1995). Controlling the false discovery rate: a practical and powerful approach to multiple testing. *Journal of the Royal Statistical Society: Series B (Methodological)*, 57(1), 289–300. https://doi.org/10.1111/j.2517-6161.1995.tb02031.x
 - (**GWAS-SSF**) Hayhurst, J. D., Buniello, A., Harris, L. W., Mosaku, A., Chang, C., Gignoux, C. R., … Barroso, I. (2022). A community driven GWAS summary statistics standard. *bioRxiv*. https://doi.org/10.1101/2022.07.15.500230 — specification: https://github.com/EBISPOT/gwas-summary-statistics-standard
+
+## Correction
+
+- **2026-12-21 · A06** Restricted association to the KING list and documented projection separately.
+- **2026-12-21 · A07** Specified Bernoulli sampling and the conditional log odds.
+- **2026-12-21 · A08** Selected PC1 through PC5 by header name.
+- **2026-12-21 · A09** Counted failed fits and distinguished the archive from new analyses.
+- **2026-12-21 · B02** Repaired cross-chapter navigation in the source and site.
+- **2026-12-21 · B02** Use chapter directories in the repository and page links in the site export.
+- **2026-12-21** Kept the wrapper in the repository root and linked its output to the plotting instructions.

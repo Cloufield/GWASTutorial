@@ -1,5 +1,7 @@
 # Programming for GWAS
 
+![A startled AI asks, “Wait… you’re learning to code YOURSELF?!” The student replies, “Someone has to debug you.”](../docs/images/debug-the-ai.png)
+
 Programming skills are essential for conducting genome-wide association studies (GWAS). While many GWAS tools have graphical interfaces, the vast majority of GWAS workflows require command-line proficiency and scripting capabilities to handle large-scale genomic data, automate repetitive tasks, and perform custom analyses.
 
 **Suggestion:** If you use AI coding assistants, learn the basics in this tutorial first—the shell, genomic file formats, and enough Python or R to read and run small scripts yourself. That groundwork makes it much easier to judge suggestions, catch mistakes, and debug when outputs look wrong; without it, generated code can appear plausible while mishandling data or misinterpreting results.
@@ -140,3 +142,7 @@ The following roadmap provides a structured learning path for acquiring programm
     - **Write readable code**: Use comments and meaningful variable names
     - **Test incrementally**: Test each step before moving to the next
     - **Keep a log**: Document what you did and why
+
+## Correction
+- **2026-12-21 · B02** Use chapter directories in the repository and page links in the site export.
+- **2026-12-21** Added an AI-generated cartoon about checking code written by an assistant.

@@ -1,0 +1,22 @@
+name: gwas-core
+channels:
+  - conda-forge
+  - bioconda
+  - nodefaults
+dependencies:
+  - python=3.12
+  - curl
+  - wget
+  - unzip
+  - plink=1.90
+  - plink2
+  - bcftools
+  - htslib
+  - pandas=2.3
+  - numpy
+  - scipy
+  - matplotlib
+  - seaborn
+  - ipykernel
+
+# Correction 2026-12-21 Separate the core GWAS tools from optional analysis kernels.

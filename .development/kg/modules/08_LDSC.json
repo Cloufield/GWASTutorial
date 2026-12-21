@@ -3,12 +3,13 @@
   "title": "LD score regression",
   "type": "hands_on",
   "source_readme": "08_LDSC/README.md",
-  "primary_script": "run_ldsc.sh",
+  "primary_script": "0_munge.sh",
   "prerequisites": [
     "06_Association_tests"
   ],
   "produces": [
-    "BBJ_HDLC.sumstats.gz"
+    "BBJ_HDLC.sumstats.gz",
+    "BBJ_LDLC.sumstats.gz"
   ],
   "tools": [
     "ldsc"
@@ -34,6 +35,11 @@
       "id": "out_bbj_hdlc_sumstats_gz",
       "kind": "Output",
       "label": "BBJ_HDLC.sumstats.gz"
+    },
+    {
+      "id": "out_bbj_ldlc_sumstats_gz",
+      "kind": "Output",
+      "label": "BBJ_LDLC.sumstats.gz"
     },
     {
       "id": "concept_ld_score_regression",
@@ -79,6 +85,21 @@
       "id": "08_LDSC.step_download_reference_files",
       "kind": "Step",
       "label": "Download reference files"
+    },
+    {
+      "id": "08_LDSC.step_gwas_catalog_results",
+      "kind": "Step",
+      "label": "GWAS Catalog results"
+    },
+    {
+      "id": "08_LDSC.step_historical_hdl_c_log_2022",
+      "kind": "Step",
+      "label": "Historical HDL-C log (2022)"
+    },
+    {
+      "id": "08_LDSC.step_munge",
+      "kind": "Step",
+      "label": "munge"
     }
   ],
   "edges": [
@@ -95,6 +116,11 @@
     {
       "from": "08_LDSC",
       "to": "out_bbj_hdlc_sumstats_gz",
+      "type": "produces"
+    },
+    {
+      "from": "08_LDSC",
+      "to": "out_bbj_ldlc_sumstats_gz",
       "type": "produces"
     },
     {
@@ -140,6 +166,21 @@
     {
       "from": "08_LDSC.step_download_sample_summary_statistics",
       "to": "08_LDSC.step_download_reference_files",
+      "type": "documents_step"
+    },
+    {
+      "from": "08_LDSC.step_download_reference_files",
+      "to": "08_LDSC.step_gwas_catalog_results",
+      "type": "documents_step"
+    },
+    {
+      "from": "08_LDSC.step_gwas_catalog_results",
+      "to": "08_LDSC.step_historical_hdl_c_log_2022",
+      "type": "documents_step"
+    },
+    {
+      "from": "08_LDSC.step_historical_hdl_c_log_2022",
+      "to": "08_LDSC.step_munge",
       "type": "documents_step"
     }
   ]

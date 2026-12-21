@@ -3,8 +3,8 @@ module_id: 11_meta_analysis
 type: hands_on
 title: Meta-analysis
 prerequisites: [06_Association_tests]
-produces: []
-primary_script: run_meta_workflow.sh
+produces: [synthetic_ivw_1.tbl]
+primary_script: GlucoseExample/metal.txt
 tools: [metal]
 concepts:
   - meta-analysis
@@ -120,16 +120,20 @@ Simply speaking, the fixed effects we mentioned here mean that the between-study
 
 ### METAL
 
-METAL is one of the most commonly used tools for GWA meta-analysis. Its official documentation can be found [here](https://genome.sph.umich.edu/wiki/METAL_Documentation). METAL supports two models: (1) Sample size based approach and (2) Inverse variance based approach.
+[METAL](https://github.com/statgen/METAL) supports sample-size and inverse-variance weighting. This exercise combines three fictional cohorts measuring the same standardized trait. All three input tables are bundled with the tutorial. The [authors’ original glucose exercise](https://github.com/statgen/METAL/tree/ab5d19155aa72cef5ca5d2876aea0dd6b9fcba0d/examples/GlucoseExample) uses different files and its own control script.
 
-
-!!! example "A minimal example of meta-analysis using the IVW method" 
+!!! example "Fixed-effect IVW using the bundled METAL control file"
     
     ```bash
     cd 11_meta_analysis/GlucoseExample
 
-    metal meta_input.txt
+    metal metal.txt
     ```
+
+    Check `toy1` in `synthetic_ivw_1.tbl`. Cohort B reports −0.20 for G. Expressed per A allele, the three effects are 0.10, 0.20 and 0.30. With weights 400, 400 and 100, the pooled effect is 0.1667 (SE 0.0333).
+
+<span id="the-bundled-control-file-selects-scheme-stderr-before-processing-any-study-check-allele-alignment-comparable-trait-transformations-and-units-independent-samples-and-positive-standard-errors-before-combining-effects-with-weights-1se2-investigate-heterogeneity-separately"></span>
+The bundled control file selects `SCHEME STDERR` before processing any study. Check allele alignment, comparable trait transformations and units, independent samples and positive standard errors before combining effects with weights $1/SE^2$. Investigate heterogeneity separately.
 
 ---
 
@@ -182,7 +186,7 @@ The random effect model was implemented in GWAMA, which is another very popular 
 
 ### Manual calculation in Python (IVW fixed and DL random effects)
 
-The script [`manual_meta_ivw.py`](manual_meta_ivw.py) walks through **inverse-variance fixed effects** (same IVW logic as in [Fixed effects meta-analysis](#fixed-effects-meta-analysis) and METAL), **Cochran’s Q / I²**, and **DerSimonian–Laird random effects** with the same between-study variance structure as $r_j^2$ and $w_{ij}^*$ in GWAMA above. It uses **numpy** and **scipy** only.
+The script [`manual_meta_ivw.py`](https://github.com/cloufield/GWASTutorial/blob/main/11_meta_analysis/manual_meta_ivw.py) walks through **inverse-variance fixed effects** (same IVW logic as in [Fixed effects meta-analysis](#fixed-effects-meta-analysis) and METAL), **Cochran’s Q / I²**, and **DerSimonian–Laird random effects** with the same between-study variance structure as $r_j^2$ and $w_{ij}^*$ in GWAMA above. It uses **numpy** and **scipy** only.
 
 The script prints a **toy three-study example** (low heterogeneity, $\tau^2=0$) and a **second example** with more spread across studies so $\tau^2>0$ and the random-effects standard error is wider than the fixed-effects one.
 
@@ -264,7 +268,7 @@ MR-MEGA employs meta-regression to model the heterogeneity in effect sizes acros
 
 ## Rare variant meta-analysis
 
-Rare-variant association is usually done at the **variant-set, region, or gene level** (burden, SKAT, SKAT-O, ACAT, etc.), not only as one independent SNP test at a time. **Meta-analysis across cohorts** must match that structure: you combine the **same aggregation unit** across studies (same gene/region, same variant mask, same weights, and compatible allele coding) using statistics that are valid for the test you ran. For background on rare-variant *tests within one study*, see the tutorial chapter [Rare-variant association tests](../34_rare_variant/README.md).
+Rare-variant association is usually done at the **variant-set, region, or gene level** (burden, SKAT, SKAT-O, ACAT, etc.), not only as one independent SNP test at a time. **Meta-analysis across cohorts** must match that structure: you combine the **same aggregation unit** across studies (same gene/region, same variant mask, same weights, and compatible allele coding) using statistics that are valid for the test you ran. For background on rare-variant *tests within one study*, see the tutorial chapter [Rare-variant association tests](34_rare_variant.md).
 
 !!! info "Key formulas: combining score statistics across cohorts"
 
@@ -368,8 +372,8 @@ For more details, you can check [here](https://www.globalbiobankmeta.org/).
 
 !!! example "Workflow overview"
     ```bash
-    cd 11_meta_analysis
-    ./run_meta_workflow.sh
+    cd 11_meta_analysis/GlucoseExample
+    metal metal.txt
     ```
 
 Follow README sections for harmonization, METAL, and random-effects meta-analysis commands.
@@ -398,3 +402,12 @@ meta-analysis, fixed effects, random effects, heterogeneity, METAL, genome-wide 
 - **metastaar** : Li, X., Quick, C., Zhou, H., Gaynor, S., Liu, Y., Chen, H., ... & Lin, X. (2022). Powerful, scalable and resource-efficient meta-analysis of rare variant associations in large whole genome sequencing studies. *Nature Genetics*, 55(1), 154–164. [https://doi.org/10.1038/s41588-022-01225-6](https://www.nature.com/articles/s41588-022-01225-6)
 - **cauchy-combination** : Liu, Y., & Xie, J. (2020). Cauchy combination test: a powerful test with analytic p-value calculation under arbitrary dependency structures. *Journal of the American Statistical Association*, 115(529), 393–402.
 - **skat-o** : Lee, S., Wu, M. C., & Lin, X. (2012). Optimal unified approach for rare-variant association testing with application to small-sample case-control whole-exome sequencing studies. *American Journal of Human Genetics*, 91(2), 224–237.
+
+## Correction
+
+- **2026-12-21 · A15** Enabled inverse-variance weighting in the distributed METAL file.
+- **2026-12-21 · B02** Repaired cross-chapter navigation in the source and site.
+- **2026-12-21 · B02** Use chapter directories in the repository and page links in the site export.
+- **2026-12-21** Linked the helper script to its repository file in the site export.
+- **2026-12-21** Kept explanatory text out of the table of contents and preserved its original link.
+- **2026-12-21** Replaced the glucose study files with three synthetic cohorts and a worked allele alignment check.

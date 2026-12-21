@@ -1,6 +1,4 @@
----
-
-## Recommended Prerequisite Knowledge
+# Recommended Prerequisite Knowledge
 
 ---
 
@@ -52,6 +50,7 @@ Before starting GWASTutorial, readers should be familiar with the following core
 
 ### 1. Molecular and genome basics
 Basic concepts in molecular biology and genome organization, including:
+
 - DNA
 - RNA
 - gene
@@ -71,6 +70,7 @@ Basic concepts in molecular biology and genome organization, including:
 
 ### 2. Genetic variation
 Basic forms of genetic variation and how they are described, including:
+
 - variant
 - polymorphism
 - SNP
@@ -88,6 +88,7 @@ Basic forms of genetic variation and how they are described, including:
 
 ### 3. Genotypes and inheritance
 Basic concepts of genotype structure and inheritance, including:
+
 - genotype
 - haplotype
 - diploid
@@ -103,6 +104,7 @@ Basic concepts of genotype structure and inheritance, including:
 
 ### 4. Traits and population genetics
 Basic concepts for understanding how traits and variants behave in populations, including:
+
 - phenotype
 - trait
 - binary trait
@@ -122,6 +124,7 @@ Basic concepts for understanding how traits and variants behave in populations, 
 
 ### 5. Statistics and association analysis
 Basic statistical concepts commonly used in GWAS, including:
+
 - mean
 - variance
 - standard deviation
@@ -137,6 +140,7 @@ Basic statistical concepts commonly used in GWAS, including:
 - multiple testing correction
 
 For current standard GWAS and post-GWAS analysis, it is also helpful to have basic familiarity with:
+
 - linear mixed models (LMM)
 - generalized linear mixed models (GLMM)
 - random effects
@@ -151,6 +155,7 @@ For current standard GWAS and post-GWAS analysis, it is also helpful to have bas
 
 ### 6. Genotyping and sequencing technologies
 Basic understanding of how genetic data are generated, including:
+
 - SNP array
 - genotyping
 - imputation
@@ -163,6 +168,7 @@ Basic understanding of how genetic data are generated, including:
 
 ### 7. Study design and data handling
 Basic knowledge of how GWAS data are organized and analyzed, including:
+
 - sample
 - variant-level data
 - covariate
@@ -179,9 +185,15 @@ Basic knowledge of how GWAS data are organized and analyzed, including:
 
 ### 8. Genomic references and historical resources
 Basic awareness of major reference resources used in human genetics, including:
+
 - HapMap
 - 1000 Genomes Project (1KG)
 - linkage disequilibrium (LD)
 - reference panel
 
 UMAP or other low-dimensional visualization methods may be useful in some contexts, but they are not essential prerequisite knowledge for learning standard GWAS.
+
+## Correction
+
+- **2026-12-21 · B01** Removed a leading separator misread as YAML front matter.
+- **2026-12-21** Added spacing so Markdown renders the intended lists.

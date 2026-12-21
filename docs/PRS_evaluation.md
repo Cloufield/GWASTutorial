@@ -93,7 +93,7 @@ Covariates usually include sex, age and top 10 PCs.
     $$R^2_{Nagelkerke} = {{1 - ({{L_0}\over{L_M}})^{2/n}}\over{1 - L_0^{2/n}}}$$
 
     - $L_0$ : Likelihood of the null model
-    - $L_{full}$ : Likelihood of the full model
+    - $L_M$ : Likelihood of the full model
 
 ---
 
@@ -107,7 +107,7 @@ Covariates usually include sex, age and top 10 PCs.
     $$ R^2_l = {{R_o^2 C}\over{1 + R_o^2 \theta C }} $$
 
     - $C$ and $\theta$ are correcting factors for ascertainment
-    - $C = {{K(1-K)}\over{Z^2}}{{K(1-K)}\over{P(1-P)}}$ 
+    - $C = {{K(1-K)}\over{z^2}}{{K(1-K)}\over{P(1-P)}}$
     - $\theta = m {{P-K}\over{1-K}} ( m{{P-K}\over{1-K}} - t)$  
 
     - $K$ : population disease prevalence
@@ -118,39 +118,23 @@ Covariates usually include sex, age and top 10 PCs.
     
     Reference : Lee, S. H., Goddard, M. E., Wray, N. R., & Visscher, P. M. (2012). A better coefficient of determination for genetic profile analysis. Genetic epidemiology, 36(3), 214-224.
 
-    The authors also provided R codes for calculation (removed unrelated codes for simplicity)
+    Use the observed linear-model $R^2$ on a binary outcome for this transformation. Logistic pseudo-$R^2$ has a different definition.
     
     ```R
-    # R2 on the liability scale using the transformation
-
-    nt = total number of the sample
-    ncase = number of cases
-    ncont = number of controls
-    thd = the threshold on the normal distribution which truncates the proportion of disease prevalence
-    K = population prevalence
-    P = proportion of cases in the case-control samples
-
-    #threshold
-    thd = -qnorm(K,0,1)
-    
-    #value of standard normal density function at thd
-    zv = dnorm(thd) 
-
-    #mean liability for case
-    mv = zv/K 
-    
-    #linear model
-    lmv = lm(y∼g) 
-    
-    #R20 : R2 on the observed scale
-    R2O = var(lmv$fitted.values)/(ncase/nt*ncont/nt)
-
-    # calculate correction factors
-    theta = mv*(P-K)/(1-K)*(mv*(P-K)/(1-K)-thd) 
-    cv = K*(1-K)/zv^2*K*(1-K)/(P*(1-P)) 
-    
-    # convert to R2 on the liability scale
-    R2 = R2O*cv/(1+R2O*theta*cv)
+    liability_r2 <- function(y, g, K) {
+      stopifnot(length(y) == length(g), length(K) == 1, K > 0, K < 1,
+                all(is.finite(g)), all(y %in% 0:1), length(unique(g)) > 1)
+      P <- mean(y)
+      stopifnot(P > 0, P < 1)
+      t <- qnorm(K, lower.tail = FALSE)
+      z <- dnorm(t)
+      a <- (z / K) * (P - K) / (1 - K)
+      theta <- a * (a - t)
+      C <- (K * (1 - K) / z)^2 / (P * (1 - P))
+      observed <- summary(lm(y ~ g))$r.squared
+      observed * C / (1 + observed * theta * C)
+    }
+    liability_r2(c(0, 1, 0, 1), c(-1, 0, 0.5, 2), K = 0.4)
     ```
 
 ---
@@ -181,3 +165,7 @@ polygenic risk score, AUC, R-squared, Nagelkerke R2, C-index, ROC, calibration, 
 - **R2 on liability scale**: Lee, S. H., Goddard, M. E., Wray, N. R., & Visscher, P. M. (2012). A better coefficient of determination for genetic profile analysis. Genetic epidemiology, 36(3), 214-224.
 - **C-index 1**: Harrell, F. E., Califf, R. M., Pryor, D. B., Lee, K. L., & Rosati, R. A. (1982). Evaluating the yield of medical tests. Jama, 247(18), 2543-2546.
 - **C-index 2**: Longato, E., Vettoretti, M., & Di Camillo, B. (2020). A practical perspective on the concordance index for the evaluation and selection of prognostic time-to-event models. Journal of Biomedical Informatics, 108, 103496.
+
+## Correction
+
+- **2026-12-21 · A44** Implemented liability conversion from observed linear R squared.

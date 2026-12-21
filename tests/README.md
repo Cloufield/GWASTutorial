@@ -1,90 +1,66 @@
-# Tests for GWASTutorial
+# Checking GWASTutorial
 
-This directory contains test cases for each module in the GWASTutorial project.
-
----
-
-
-## Test Structure
-
-Tests are organized by module:
-- `test_01_dataset.py` - Tests for dataset operations and missing value handling
-- `test_04_data_qc.py` - Tests for data quality control operations
-- `test_05_pca.py` - Tests for principal component analysis
-- `test_06_association_tests.py` - Tests for association testing
-- `test_10_prs_extract.py` - Tests for PRS extraction module
-- `test_13_heritability.py` - Tests for heritability calculations
-- `test_15_winners_curse.py` - Tests for winner's curse correction
-- `test_50_step_by_step.py` - Tests for step-by-step genetic statistics
-
----
-
-
-## Running Tests
-
----
-
-
-### Install Dependencies
+Run from the repository root with Python 3.10+, Bash, awk and gzip. For the full suite, activate the existing `gwas-core` environment with PLINK 1.9, PLINK 2, NumPy and SciPy. Without these tools, unittest reports the dependent tests as skipped. CI requires all four. The tests use synthetic inputs and the bundled chapter 01 ZIP. Allow about 300 MB of temporary space. No study data are fetched.
 
 ```bash
-pip install -r tests/requirements.txt
+python3 -m unittest discover -s tests -v
 ```
 
----
+[Review tests](test_review.py) cover phasing, coordinate conversion, SMR and exported links. [Release tests](test_release.py) check the sample archive, download failures, BBJ, KoGES, LDSC references, MAGMA formatting, HLA filtering, mQTL inputs and site markup. The HLA test substitutes a stub for LDSC. [Distribution tests](test_licensing.py) verify the license copies and synthetic METAL tables.
 
+- [First GWAS](test_first_gwas.py) creates a temporary panel of 192 fictional people and 1,200 markers with seed 20261221. It runs the unmodified QC, PCA and association wrappers. Checks include missingness, duplicate samples, PC projection, the analysis sample count and a known risk allele. PC signs and exact floating-point values can vary by platform.
+- [Statistical tests](test_statistics.py) check IVW and random effects against analytical results and exercise the fine-mapping preparation script with swapped alleles and failed tests.
+- [Tutorial checks](test_tutorial.py) validate module dependencies, shell syntax, notebook copies, the first-GWAS links, the visualization input and reading tables. They inspect notebook code without running the cells.
 
-### Run All Tests
+For a quick offline check of the three PLINK scripts alone, run `python3 -m unittest discover -s tests -p test_first_gwas.py -v`. These tests do not run full external studies, external downloads or all third-party tools.
+
+## Continuous integration
+
+[Documentation](../.github/workflows/deploy-docs.yml) provisions tools on the hosted runner, then runs the offline tests on pushes and pull requests. It rebuilds from the chapter sources, checks the generated pages and rejects stale files in `docs/` or `.development/kg/`. Only a passing push to `main` or `master` can publish the checked artifact. CI environment setup requires registry access. The tests themselves can be repeated with an already prepared environment.
+
+## Dataset registry
+
+Edit [datasets.yml](../datasets.yml) to change sources, checksums, versions and chapter links. Keep the file in the JSON subset of YAML 1.2 so the Python 3.10+ preparation scripts can run without extra dependencies. Update the check date and verification status only after checking the new release. Record the published digest separately from whether the file itself passed verification.
+
+Run `python3 scripts/render_datasets.py` to regenerate [Datasets & Reference Panels](../docs/datasets.md). Both `bash deploy.sh --export` and the Pages workflow regenerate this page. Commit the refreshed copy along with the registry. If a study changes, check the chapter-specific sample sizes, derived filenames, example outputs and allele conventions before publishing. The tests compare the generated page with the registry, check bundled files and reject inconsistent study metadata.
+
+## Documentation
+
+Use an isolated Python environment. The [documentation requirements](../requirements-docs.txt) pin the version used by CI. The [development container](../.devcontainer/README.md) also includes JupyterLab.
 
 ```bash
-pytest tests/
+python3 -m pip install -r requirements-docs.txt
+python3 .development/scripts/check_crosslinks.py
+python3 .development/scripts/lint_module.py
+zensical build --clean
+python3 .development/scripts/check_site.py site
 ```
 
----
-
-
-### Run Specific Test Module
+For a second build from chapter sources, use a disposable working copy. The following commands overwrite generated chapter copies under `docs/` and regenerate knowledge graph files under `.development/kg/`.
 
 ```bash
-pytest tests/test_10_prs_extract.py
+bash deploy.sh --build
+python3 .development/scripts/check_site.py site
 ```
 
----
+Use `bash deploy.sh --export` for copying and link conversion alone. For a preview of the current `docs/` use `zensical serve -a 127.0.0.1:9999` and open [the local site](http://127.0.0.1:9999/GWASTutorial/). Use a separate directory for clean builds while the preview is running.
 
+## Analysis environments
 
-### Run with Verbose Output
+Choose the applicable environment from the table. On Linux x86-64, create it with `conda env create -f environment.yml`, replacing the filename as needed. Use `conda activate gwas-core` or the matching name. The files specify dependencies. Exact binary builds depend on the platform. Check the versions printed by your binaries. On macOS or Windows use supported native binaries or a Linux environment such as WSL2.
 
-```bash
-pytest tests/ -v
-```
+| File | Environment | Quick check |
+| --- | --- | --- |
+| [environment.yml](../environment.yml) | `gwas-core` for chapter scripts and numerical Python | `plink --version && plink2 --version && python -c "import numpy, pandas, scipy"` |
+| [environments/prs.yml](../environments/prs.yml) | `gwas-prs` for Python 3.10 and PRSlink 0.0.1 | `python -c "import prslink, pandas"` |
+| [environments/r.yml](../environments/r.yml) | `gwas-r` for R and SuSiE | `Rscript -e 'library(susieR)'` |
 
----
+For a Jupyter server in another environment, register the PRS kernel while `gwas-prs` is active with `python -m ipykernel install --user --name gwas-prs`. Register the R kernel from `gwas-r` using `Rscript -e 'IRkernel::installspec(user=TRUE, name="gwas-r")'` with Jupyter on PATH.
 
+Install chapter-specific tools separately, including GCTA, MAGMA, SMR, LDSC and its compatible Python interpreter, TwoSampleMR and GWASLab. Check provider terms and required reference releases. Use the Python 3 environment for data preparation before switching to a legacy LDSC environment. Each new download helper accepts `--offline`. The tutorial does not request billed resources automatically.
 
-### Run with Coverage
+## Correction
 
-```bash
-pytest tests/ --cov=. --cov-report=html
-```
-
----
-
-
-## Test Fixtures
-
-The `conftest.py` file provides shared fixtures:
-- `temp_dir` - Temporary directory for test files
-- `sample_plink_data` - Sample PLINK data files
-- `sample_gwas_data` - Sample GWAS summary statistics
-- `sample_genotype_data` - Sample genotype data
-
----
-
-
-## Adding New Tests
-
-When adding tests for a new module:
-1. Create a new test file following the naming convention `test_<module>_<name>.py`
-2. Import necessary fixtures from `conftest.py`
-3. Write test classes and methods following pytest conventions
-4. Use descriptive test names that explain what is being tested
+- **2026-12-21** Replaced the obsolete pytest inventory with runnable unittest, build and environment checks.
+- **2026-12-21** Added the dataset registry update and verification procedure.
+- **2026-12-21** Documented the offline PLINK pipeline, statistical checks, tutorial consistency and deployment gate.

@@ -46,7 +46,7 @@ dbSNP is the National Center for Biotechnology Information (NCBI)'s database of 
 - **Integration with tools**: Many annotation tools (ANNOVAR, VEP) include dbSNP data
 
 !!! info "dbSNP versions"
-    dbSNP is regularly updated with new variants and annotations. Different builds correspond to different reference genome assemblies (e.g., dbSNP build 151 for GRCh37/hg19, build 155 for GRCh38/hg38).
+    A dbSNP build identifies a database release. GRCh37 and GRCh38 identify reference assemblies. Record the release, assembly accession, sequence, position and alleles separately. Check merged rsIDs and the placement for the chosen assembly.
 
 ---
 
@@ -307,3 +307,7 @@ Different databases serve different purposes in GWAS research:
 - **ClinVar**: Landrum, M. J., et al. (2018). ClinVar: improving access to variant interpretations and supporting evidence. *Nucleic Acids Research*, 46(D1), D1062-D1067. doi: [10.1093/nar/gkx1153](https://doi.org/10.1093/nar/gkx1153)
 
 - **1000 Genomes Project**: The 1000 Genomes Project Consortium. (2015). A global reference for human genetic variation. *Nature*, 526(7571), 68-74. doi: [10.1038/nature15393](https://doi.org/10.1038/nature15393)
+
+## Correction
+
+- **2026-12-21 · A57** Separated dbSNP releases from assembly placements.

@@ -10,6 +10,14 @@
 ---
 
 
+## Preparation
+
+Use the `1kgeas.B1.glm.firth` file produced by chapter 06. From the repository root, run `cd 06_Association_tests` and open `Visualization.ipynb` with `jupyter lab Visualization.ipynb`. If needed, install JupyterLab in the active environment with `python -m pip install jupyterlab` first.
+
+GWASLab is a separate dependency. If it is missing from your Python kernel, run `%pip install gwaslab` in a notebook cell and restart the kernel before importing it.
+
+The saved plots and logs show an earlier run with GWASLab 3.4.22. Your results may differ. The Manhattan and QQ plots use your local results. The final regional plot with LD requires an additional reference download and is optional.
+
 ## Import gwaslab package
 
 
@@ -116,7 +124,7 @@ Tue Dec 26 15:56:51 2023 Finished extracting lead variants successfully!
 ---
 
 
-## Create mahattan plot
+## Create Manhattan plot
 
 
 ```python
@@ -381,3 +389,7 @@ Tue Dec 26 15:59:13 2023  -Skip saving figures!
 ```
 
 ![Output image](images/notebooks/Visualization_img_2.png)
+
+## Correction
+
+- **2026-12-21** Added the input path, GWASLab setup and guidance on historical output and optional LD data.

@@ -25,11 +25,11 @@ Relatedness and sample structure can inflate test statistics and bias effect est
 
 ### Kinship coefficient
 
-The **kinship coefficient** (φ) measures the probability that two alleles sampled at random from two individuals are identical by descent (IBD). It ranges from 0 (unrelated) to 0.5 (identical).
+Kinship is the probability that one randomly sampled allele from each individual at the same autosomal locus is IBD relative to a specified ancestral population. The following formulas assume two non-inbred diploid individuals.
 
 For a pair of individuals, the kinship coefficient can be calculated as:
 
-$$\phi_{ij} = \frac{1}{2}\mathbb{P}(\text{IBD}_1) + \mathbb{P}(\text{IBD}_2)$$
+$$\phi_{ij}=\tfrac14\mathbb P(\mathrm{IBD}_1)+\tfrac12\mathbb P(\mathrm{IBD}_2)$$
 
 where:
 
@@ -95,7 +95,7 @@ For an outbred individual, $\phi_{ii} \approx 0.5$, so $F \approx 0$. As inbreed
 
 ### Genetic relationship matrix (GRM)
 
-The **genetic relationship matrix** (also called kinship matrix) is an $n \times n$ symmetric matrix where element $(i,j)$ contains the kinship coefficient between individuals $i$ and $j$. The diagonal elements represent self-kinship (typically $0.5 + F_i/2$).
+A standardized additive GRM generally estimates relationship on the $2\phi$ scale, with a diagonal near one for outbred individuals. Empirical estimates can be negative and depend on reference frequencies. PLINK `PI_HAT` estimates $Z_1/2+Z_2$, while KING reports kinship. Parent and offspring share one allele IBD at every autosomal locus, giving $\phi=0.25$ and $r=0.5$.
 
 ---
 
@@ -121,6 +121,7 @@ The **genetic relationship matrix** (also called kinship matrix) is an $n \times
     - **~0.088** (geometric mean of 0.125 and 0.0625): identify second-degree relations
     
     **PLINK2 commands:**
+
     - `plink2 --bfile data --make-king-table`: generates KING kinship estimates
     - `plink2 --bfile data --king-cutoff <threshold>`: filters related individuals based on KING kinship threshold
 
@@ -202,3 +203,8 @@ Family-based designs explicitly recruit related individuals and use specialized 
 - Lower power than population-based GWAS (fewer independent tests)
 - Requires family structure information
 - More complex analysis pipeline
+
+## Correction
+
+- **2026-12-21 · A26** Restored the kinship scale and distinguished GRM, KING and PI_HAT.
+- **2026-12-21** Added spacing so Markdown renders the intended lists.

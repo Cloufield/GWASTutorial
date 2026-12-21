@@ -5,7 +5,7 @@ site_url: https://cloufield.github.io/GWASTutorial/
 repo_name: 'GitHub'
 repo_url: https://github.com/Cloufield/GWASTutorial
 edit_uri: ""
-copyright: "GWASTutorial is licensed under the MIT license"
+copyright: "© 2022–2026 GWASTutorial contributors · MIT for original code and text · Third-party terms apply"
 theme:
   name: material
   custom_dir: overrides
@@ -29,7 +29,9 @@ nav:
       - "Prerequisite Knowledge" : basics.md
       - "Introduction" : 00_Introduction.md
       - "Overview" : 39_overview.md
+      - "Datasets & Reference Panels" : datasets.md
       - "About" : 99_About.md
+      - "Third-party notices" : THIRD_PARTY_NOTICES.md
       - "Update Log" : 98_updatelog.md
     - "Command Line" :
        - "Programming for GWAS" : 89_programming.md
@@ -64,6 +66,7 @@ nav:
        - "Association tests by PLINK": 06_Association_tests.md
        - "Visualization by gwaslab": Visualization.md
        - "Linear mixed model (LMM)" : 33_linear_mixed_model.md
+       - "Nonlinear models in GWAS" : 43_nonlinear_gwas.md
        - "Saddlepoint approximation by SAIGE" : 35_saddlepoint_approximation.md
        - "Whole genome regression by REGENIE" : 32_whole_genome_regression.md
        - "Rare variant association tests" : 34_rare_variant.md
@@ -90,6 +93,7 @@ nav:
        - "Single-cell genomics integration": 25_singlecell.md
     - Topics :
        - "Allele" : 36_alleles.md
+       - "chrX, chrY and chrMT" : 57_chrX.md
        - "Linkage Disequilibrium (LD)" : 19_ld.md
        - "Heritability Concepts" : 13_heritability.md
        - "Statistical power" : 20_power_analysis.md
@@ -112,6 +116,7 @@ markdown_extensions:
   - toc:
       toc_depth: 3
   - admonition
+  - md_in_html
   - pymdownx.details
   - pymdownx.superfences
   - pymdownx.tasklist:
@@ -135,3 +140,7 @@ extra_css:
 plugins:
   - mkdocs-jupyter
   - search
+# Correction 2026-12-21 Added chapters 43 and 57 to navigation.
+# Correction 2026-12-21 Place the shared data reference under Home after Overview.
+# Correction 2026-12-21 Link the notices and clarify the scope of the site license.
+# Correction 2026-12-21 Preserve Markdown headings and navigation inside the homepage introduction.

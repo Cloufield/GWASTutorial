@@ -50,7 +50,7 @@ $$
 \mathbf{y} = \mathbf{C}\boldsymbol{\alpha} + \mathbf{g}_i\beta_i + \mathbf{g}_j\beta_j + \sum_{a=1}^{P}\sum_{b=1}^{P}\theta_{ab}\left(\mathbf{g}_i^{\circ a} \odot \mathbf{g}_j^{\circ b}\right) + \boldsymbol{\epsilon}.
 $$
 
-In practice, this flexibility must be balanced against the amount of data available to estimate it.
+For hard calls $g\in\{0,1,2\}$ the identity $g^3=3g^2-2g$ makes higher powers redundant. Use at most two independent contrasts per locus (e.g. additive dosage and heterozygosity), include their main effects and check design rank before testing interactions. Continuous dosages need a separate assessment of collinearity and uncertainty.
 
 ### Why a genome-wide interaction scan is difficult
 
@@ -66,7 +66,7 @@ For $M=1{,}000{,}000$ variants, this produces roughly $5\times10^{11}$ pairwise 
 
 Researchers therefore need to choose their angle when studying epistasis, much like blindfolded people touching different parts of one elephant. 
 
-![Illustration of complementary views of epistasis: blindfolded people touch different parts of an elephant.](/GWASTutorial/images/epistasis_concept.png)
+![Illustration of complementary views of epistasis: blindfolded people touch different parts of an elephant.](../docs/images/epistasis_concept.png)
 
 *Figure. Different statistical tests can each capture a useful part of an epistatic signal. Interpreting a result requires keeping the method's question and resolution in view.*
 
@@ -101,7 +101,7 @@ $$
 \mathbf{Z}_{\mathrm{quad}} = \left[\mathbf{g}_a \odot \mathbf{g}_b\right]_{a \leq b,\; a,b\in S}.
 $$
 
-The set-level test targets aggregate quadratic signal after additive effects are handled; follow-up is still required to localize the contributing pairs.
+Diagonal products encode within-locus curvature and off-diagonal products encode pairwise interactions. Check the implementation’s included terms and projection of main effects. A set-level result does not localize a particular pair.
 
 !!! quote "Quadratic-kernel reference"
     - Fu, B., Anand, P., Anand, A., Mefford, J., & Sankararaman, S. (2024). [A scalable adaptive quadratic kernel method for interpretable epistasis analysis in complex traits](https://doi.org/10.1101/gr.279140.124). *Genome Research*, 34(9), 1294–1303. QuadKAST.
@@ -164,17 +164,17 @@ The planned GxG submodule can use three complementary levels of inference:
 - **Separate discovery from explanation.** A kernel signal prioritizes a set for follow-up. Pairwise localization, functional evidence, and replication answer different questions.
 - **Define the testing family in advance.** Correct over the number of tested sets and traits, and state whether the analysis is a discovery scan or a targeted test.
 
-## Extension template for future submodules
+??? note "For contributors · Adding a GxG or GxE method"
+    Use this short specification before adding a GxG or GxE method:
 
-Use this short specification before adding a GxG or GxE method:
+    1. **Question and unit:** What is tested: a pair, focal variant, region, gene, pathway, exposure, or genotype-exposure pair?
+    2. **Model:** Which terms are fixed effects, random effects, and kernel/interaction effects? State the dimensions and meaning of each new symbol.
+    3. **Null and alternative:** Which coefficient or variance component is zero under $H_0$?
+    4. **Adjustment:** Which covariates, additive genetic effects, relatedness terms, and local LD controls are included?
+    5. **Inference:** What statistic, calibration procedure, and multiple-testing family are used?
+    6. **Output and interpretation:** What does a significant result identify, and what does it not identify?
+    7. **Practical tutorial:** Only after the preceding items are fixed, add installation, data preparation, a reproducible script, and expected outputs.
 
-1. **Question and unit:** What is tested: a pair, focal variant, region, gene, pathway, exposure, or genotype-exposure pair?
-2. **Model:** Which terms are fixed effects, random effects, and kernel/interaction effects? State the dimensions and meaning of each new symbol.
-3. **Null and alternative:** Which coefficient or variance component is zero under $H_0$?
-4. **Adjustment:** Which covariates, additive genetic effects, relatedness terms, and local LD controls are included?
-5. **Inference:** What statistic, calibration procedure, and multiple-testing family are used?
-6. **Output and interpretation:** What does a significant result identify, and what does it not identify?
-7. **Practical tutorial:** Only after the preceding items are fixed, add installation, data preparation, a reproducible script, and expected outputs.
 
 ## Key terms
 
@@ -187,3 +187,8 @@ Nonlinear genetic effect, set-based association test, kernel, kernel matrix, var
 - Fu, B., Anand, P., Anand, A., Mefford, J., & Sankararaman, S. [A scalable adaptive quadratic kernel method for interpretable epistasis analysis in complex traits](https://doi.org/10.1101/gr.279140.124). *Genome Research* 34, 1294–1303 (2024). QuadKAST.
 - Fu, B. *et al.* [Fast kernel-based association testing of non-linear genetic effects for biobank-scale data](https://doi.org/10.1038/s41467-023-40346-2). *Nature Communications* 14, 4936 (2023). FastKAST.
 - Fu, B. *et al.* [A biobank-scale test of marginal epistasis reveals genome-wide signals of polygenic interaction effects](https://doi.org/10.1038/s41588-025-02411-y). *Nature Genetics* 57, 3175–3184 (2025). FAME.
+
+## Correction
+
+- **2026-12-21 · A33** Explained redundant hard-call powers and model rank.
+- **2026-12-21** Kept the method checklist in a collapsible contributor note and linked the illustration from the repository.

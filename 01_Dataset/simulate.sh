@@ -9,17 +9,21 @@
 export PATH=~/tools/bin:$PATH
 export OMP_NUM_THREADS=1
 
-#shuf 1KG.EAS.auto.snp.norm.nodup.split.rare002.common015.bim | head -n 5 | awk '{print $2, 3}' > causal.snplist
+set -euo pipefail
+cd "$(dirname "$0")"
 
-gcta  \
-	--bfile 1KG.EAS.auto.snp.norm.nodup.split.rare002.common015 \
+gcta64 \
+	--bfile 1KG.EAS.auto.snp.norm.nodup.split.rare002.common015.missing \
 	--simu-cc 250 254  \
 	--simu-causal-loci causal.snplist  \
 	--simu-hsq 0.8  \
 	--simu-k 0.5  \
-	--simu-rep 1  \
-	--out 1kgeas_binary
+	--seed 12345 \
+  --simu-rep 1  \
+	--out simulated_B1
 
-echo "FID IID B1" >1kgeas_binary.txt
-cat 1kgeas_binary.phen >>1kgeas_binary.txt
+echo "FID IID B1" > simulated_B1.txt
+cat simulated_B1.phen >> simulated_B1.txt
 
+# Correction
+# 2026-12-21 A04 Used the distributed missing-call panel and a seeded, separate simulation output.

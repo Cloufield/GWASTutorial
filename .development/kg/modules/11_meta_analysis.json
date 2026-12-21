@@ -3,11 +3,13 @@
   "title": "Meta-analysis",
   "type": "hands_on",
   "source_readme": "11_meta_analysis/README.md",
-  "primary_script": "run_meta_workflow.sh",
+  "primary_script": "GlucoseExample/metal.txt",
   "prerequisites": [
     "06_Association_tests"
   ],
-  "produces": [],
+  "produces": [
+    "synthetic_ivw_1.tbl"
+  ],
   "tools": [
     "metal"
   ],
@@ -27,6 +29,11 @@
       "id": "tool_metal",
       "kind": "Tool",
       "label": "metal"
+    },
+    {
+      "id": "out_synthetic_ivw_1_tbl",
+      "kind": "Output",
+      "label": "synthetic_ivw_1.tbl"
     },
     {
       "id": "concept_meta_analysis",
@@ -104,6 +111,11 @@
       "from": "11_meta_analysis",
       "to": "tool_metal",
       "type": "uses_tool"
+    },
+    {
+      "from": "11_meta_analysis",
+      "to": "out_synthetic_ivw_1_tbl",
+      "type": "produces"
     },
     {
       "from": "11_meta_analysis",

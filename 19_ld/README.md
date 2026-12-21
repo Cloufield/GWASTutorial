@@ -70,22 +70,19 @@ So we can simply denote $D = D_{AB}$, and the relationship between haplotype fre
 
 !!! warning "The range of possible values of D depends on the allele frequencies, which is not suitable for comparison between different pairs of alleles."
 
-[Lewontin](#reference) suggested a method for the normalization of D :
+[Lewontin](#references) suggested a method for the normalization of D :
 
-$$D_{normalized} = {{D}\over{D_{max}}}$$
-
-where 
+For polymorphic loci the signed convention uses a positive denominator,
 
 $$
-D_{max} = \begin{cases} 
-max\{-p_Ap_B, -(1-p_A)(1-p_B)\} & \text{when } D \lt 0 \\
-min\{ p_A(1-p_B), p_B(1-p_A)  \} & \text{when } D \gt 0 \\ 
+D'=\frac{D}{B},\quad
+B=\begin{cases}
+\min\{p_Ap_B,(1-p_A)(1-p_B)\} & D<0\\
+\min\{p_A(1-p_B),p_B(1-p_A)\} & D\ge 0.
 \end{cases}
 $$
 
-It measures how much proportion of the haplotypes had undergone recombination.
-
-In practice, the most commonly used alternative metric to $D_{normalized}$ is $r^2$, the correlation coefficient, which can be obtained by:
+The magnitude $|D'|$ gives the fraction of the feasible disequilibrium attained at these frequencies. It does not estimate the fraction of recombinant haplotypes. A rare haplotype can be absent by chance. The squared allelic correlation is
 
 $$
 r^2 = {{D^2}\over{p_A(1-p_A)p_B(1-p_B)}}
@@ -259,3 +256,8 @@ Please check [LD score regression](https://cloufield.github.io/GWASTutorial/08_L
 - **ldstore**: Benner, C. et al. Prospects of fine-papping trait-associated genomic regions by using summary statistics from genome-wide association studies. Am. J. Hum. Genet. (2017).
 - **ldlink**: Machiela, M. J., & Chanock, S. J. (2015). LDlink: a web-based application for exploring population-specific haplotype structure and linking correlated alleles of possible functional variants. Bioinformatics, 31(21), 3555-3557.
 - **ldlinkR**: Myers, T. A., Chanock, S. J., & Machiela, M. J. (2020). LDlinkR: an R package for rapidly calculating linkage disequilibrium statistics in diverse populations. Frontiers in genetics, 11, 157.
+
+## Correction
+
+- **2026-12-21 · A24** Defined signed D prime and squared allelic correlation.
+- **2026-12-21 · B02** Repaired cross-chapter navigation in the source and site.

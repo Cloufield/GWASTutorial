@@ -133,7 +133,7 @@ After identifying genome-wide significant associations, **post-GWAS analyses** a
 **Common approaches:**
 
 - [Colocalization analysis](../17_colocalization/) — Bayesian tests for shared causal variants (COLOC, eCAVIAR, HyPrColoc)
-- [SMR & HEIDI](../45_functional_interpretation/SMR.md) — MR-based test for pleiotropic association between xQTL and trait, with a heterogeneity test to distinguish pleiotropy from linkage
+- [SMR & HEIDI](https://github.com/Cloufield/GWASTutorial/blob/main/45_functional_interpretation/SMR.md) — MR-based test for pleiotropic association between xQTL and trait, with a heterogeneity test to distinguish pleiotropy from linkage
 - eQTL, sQTL, pQTL, and mQTL colocalization (GTEx, eQTLGen)
 - Chromatin interaction data (Hi-C, promoter capture Hi-C)
 
@@ -267,3 +267,8 @@ post-GWAS, fine-mapping, colocalization, SNP heritability, polygenic risk score,
 
 - Bulik-Sullivan, B. K., et al. (2015). LD Score regression distinguishes confounding from polygenicity in genome-wide association studies. *Nature Genetics*, 47(3), 291–295.
 - Yang, J., et al. (2011). GCTA: a tool for genome-wide complex trait analysis. *AJHG*, 88(1), 76–82.
+
+## Correction
+
+- **2026-12-21 · B02** Repaired cross-chapter navigation in the source and site.
+- **2026-12-21 · B02** Use chapter directories in the repository and page links in the site export.

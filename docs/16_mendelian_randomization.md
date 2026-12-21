@@ -3,9 +3,9 @@ module_id: 16_mendelian_randomization
 type: hands_on
 title: Mendelian randomization
 prerequisites: [06_Association_tests]
-produces: [bbj_t2d.sumstats, koges_bmi.txt.gz]
-primary_script: run_mr.sh
-tools: [twosamplemr]
+produces: [GCST90018706.T2D.tsv.gz, koges_bmi.txt.gz]
+primary_script: download_sumstats.sh
+tools: [twosamplemr, data.table, R.utils]
 concepts:
   - Mendelian randomization
   - instrumental variable
@@ -137,7 +137,7 @@ Download tutorial exposure/outcome summary statistics:
 !!! example "Download sumstats"
     ```bash
     cd 16_mendelian_randomization
-    ./run_mr.sh
+    bash download_sumstats.sh
     ```
 
 Follow [Practice](#practice) for TwoSampleMR analysis in R ([TwoSampleMR.ipynb](TwoSampleMR.ipynb)).
@@ -216,6 +216,7 @@ $$SE = {\sqrt{{1}\over{\sum_{i=1}^Nw_i}}}$$
 
 ### OPENGWAS API
 As of May 1, 2024, most OpenGWAS API queries require user authentication. To use the API:
+
 1.  Log in at [OPENGWAS API](https://api.opengwas.io/profile/) and generate a token.
 2.  Add the token to your .Renviron file as: `OPENGWAS_JWT=<your_token>`
 3.  Restart your R session.
@@ -231,22 +232,25 @@ This token acts like a password. Keep it secure and do not share it. Please chec
 
 To perform two-sample MR analysis, we need summary statistics for exposure and outcome generated from independent populations with the same ancestry.
 
-In this tutorial, we will use sumstats from [Biobank Japan pheweb](https://pheweb.jp/) and [KoGES pheweb](https://koges.leelabsg.org/).
+We use KoGES BMI as the exposure and Japanese BBJ T2D as the outcome. Check ancestry differences, LD and possible sample overlap before interpreting the estimates.
 
-- Type 2 diabetes sumstats from BBJ : `wget -O bbj_t2d.zip https://pheweb.jp/download/T2D`
-- BMI sumstats from KoGES :  `wget -O koges_bmi.txt.gz https://koges.leelabsg.org/download/KoGES_BMI`
+Run `bash download_sumstats.sh` from `16_mendelian_randomization/`. For offline use, supply both inputs below and run `bash download_sumstats.sh --offline`.
+
+- **BBJ T2D** from [GCST90018706](https://www.ebi.ac.uk/gwas/studies/GCST90018706) (N = 177,415). Prepare the [shared cache](datasets.md#gwas-summary-statistics). The helper writes `GCST90018706.T2D.tsv.gz` in this chapter using HapMap3 rsIDs. Do not copy the panel-specific PRS or SMR files here.
+- [KoGES BMI](datasets.md#gwas-summary-statistics) as `koges_bmi.txt.gz`. Check `rsids alt ref beta sebeta af pval` and confirm ALT is the effect allele.
+
+The helper checks the named columns and compressed data. Confirm the release, genome build and strand using the provider metadata before harmonisation.
 
 ---
 
 
 ### R package TwoSampleMR
 
-First, to use TwosampleMR, we need R>= 4.1.
-To install the package, run:
+Use R 4.1 or later. Install `data.table` for `fread()` and `R.utils` for compressed inputs.
 
 ```R
-library(remotes)
-install_github("MRCIEU/TwoSampleMR")
+install.packages(c("remotes", "data.table", "R.utils"))
+remotes::install_github("MRCIEU/TwoSampleMR")
 ```
 
 ---
@@ -255,7 +259,9 @@ install_github("MRCIEU/TwoSampleMR")
 ### Loading package
 
 ```R
+library(data.table)
 library(TwoSampleMR)
+print(packageVersion("TwoSampleMR"))
 ```
 
 ---
@@ -264,8 +270,6 @@ library(TwoSampleMR)
 ### Reading exposure sumstats
 
 ```R
-#format exposures dataset
-
 exp_raw <- fread("koges_bmi.txt.gz")
 
 ```
@@ -275,11 +279,28 @@ exp_raw <- fread("koges_bmi.txt.gz")
 
 ### Extracting instrumental variables
 
-```R
-# select only significant variants
+The outcome uses [GCST90018706](https://www.ebi.ac.uk/gwas/studies/GCST90018706) with `Allele2` as the Catalog effect allele. HapMap3 matching can exclude instruments. Report the number retained and rerun the analysis before interpreting the historical results.
+
+Check build, strand, units, sample overlap and allele definitions against both releases. This example assumes BMI effects on ALT and BBJ log odds on Allele2. If SNPID contains coordinates, first use a build-matched allele-aware map to unique rsIDs. Do not join on position alone. Inspect the match fraction, palindrome flags and exclusions. EAS clumping via OpenGWAS requires configured access.
+
+For alternative inputs with coordinate or mixed identifiers, set `BBJ_RSID_MAP` to a tab-delimited autosomal table with columns `CHR POS Allele1 Allele2 rsID`. Build it from a verified forward-strand reference on the same assembly. For example, export biallelic SNVs from a matching dbSNP VCF with `bcftools query -i 'TYPE="snp" && N_ALT=1' -f '%CHROM\t%POS\t%REF\t%ALT\t%ID\n'` and prepend the five column names. Record the release and assembly. Check both allele columns and coordinates in the outcome file before running. A reference key uses chromosome, 1-based position and the unordered allele pair. This lookup assigns IDs only. It preserves BBJ effect direction. The example excludes repeated reference keys and rsIDs, repeated outcome keys and conflicting IDs, then reports overlap before harmonisation. If all IDs are rsIDs, the direct path excludes repeated IDs without a map.
+
+```r
 exp_raw <- subset(exp_raw,exp_raw$pval<5e-8)
 
-exp_dat <- format_data( exp_raw,
+exp_raw$phenotype <- "BMI"
+
+exp_raw$n <- 72282
+
+print(head(exp_raw$rsids))
+# The historical export warned about rs4665740 and rs7201608.
+# Exclude every occurrence of ambiguous IDs and record the count.
+dup <- duplicated(exp_raw$rsids) | duplicated(exp_raw$rsids, fromLast = TRUE)
+keep <- grepl("^rs[0-9]+$", exp_raw$rsids) & !dup
+message("Exposure rows excluded for invalid or duplicated ID: ", sum(!keep))
+exp_raw <- exp_raw[keep, ]
+stopifnot(nrow(exp_raw) > 0, !anyDuplicated(exp_raw$rsids))
+exp_dat <- format_data(as.data.frame(exp_raw),
     type = "exposure",
     snp_col = "rsids",
     beta_col = "beta",
@@ -287,17 +308,11 @@ exp_dat <- format_data( exp_raw,
     effect_allele_col = "alt",
     other_allele_col = "ref",
     eaf_col = "af",
-    pval_col = "pval"
+    pval_col = "pval",
+    phenotype_col = "phenotype",
+    samplesize_col= "n"
 )
-```
-
----
-
-
-### Clumping exposure variables
-
-```R
-clumped_exp <- clump_data(exp_dat,clump_r2=0.01,pop="EAS") 
+clumped_exp <- clump_data(exp_dat,clump_r2=0.01,pop="EAS")
 ```
 
 ---
@@ -306,9 +321,47 @@ clumped_exp <- clump_data(exp_dat,clump_r2=0.01,pop="EAS")
 ### outcome
 
 ```R
-out_raw <- fread("hum0197.v3.BBJ.T2D.v1/GWASsummary_T2D_Japanese_SakaueKanai2020.auto.txt.gz",
-                    select=c("SNPID","Allele1","Allele2","BETA","SE","p.value"))
-out_dat <- format_data( out_raw,
+# Use an allele-aware map if the outcome contains non-rs identifiers.
+match_outcome <- function(x, instruments, map_path = Sys.getenv("BBJ_RSID_MAP")) {
+    stopifnot(length(instruments) > 0, !anyDuplicated(instruments))
+    is_rs <- function(z) !is.na(z) & grepl("^rs[0-9]+$", z)
+    repeated <- function(z) duplicated(z) | duplicated(z, fromLast = TRUE)
+    variant_key <- function(d) {
+        a <- toupper(d$Allele1)
+        b <- toupper(d$Allele2)
+        chr <- sub("^chr", "", as.character(d$CHR), ignore.case = TRUE)
+        ok <- grepl("^([1-9]|1[0-9]|2[0-2])$", chr) & grepl("^[1-9][0-9]*$", d$POS) &
+              grepl("^[ACGT]$", a) & grepl("^[ACGT]$", b) & a != b
+        ifelse(ok, paste(chr, d$POS, pmin(a,b), pmax(a,b), sep = ":"), NA_character_)
+    }
+    ids <- as.character(x$SNPID)
+    if (!all(is_rs(ids))) {
+        if (!file.exists(map_path)) stop("Set BBJ_RSID_MAP to a build-matched SNV table")
+        ref <- fread(map_path, select = c("CHR","POS","Allele1","Allele2","rsID"))
+        ref_key <- variant_key(ref)
+        unique_ref <- is_rs(ref$rsID) & !is.na(ref_key) &
+                      !repeated(ref$rsID) & !repeated(ref_key)
+        message("Reference rows excluded: ", sum(!unique_ref))
+        obs_key <- variant_key(x)
+        ids <- ref$rsID[unique_ref][match(obs_key, ref_key[unique_ref])]
+        conflict <- is_rs(x$SNPID) & (is.na(ids) | x$SNPID != ids)
+        ids[conflict | repeated(obs_key)] <- NA_character_
+    }
+    good <- is_rs(ids) & !repeated(ids)
+    keep <- good & ids %in% instruments
+    message("Outcome rows: ", nrow(x), ", invalid/unmapped/ambiguous: ", sum(!good),
+            ", retained instruments: ", sum(keep), "/", length(instruments))
+    if (!any(keep)) stop("No unique instruments overlap the outcome")
+    result <- x[keep, ]
+    result$SNPID <- ids[keep]
+    result
+}
+
+out_raw <- fread("GCST90018706.T2D.tsv.gz",
+                 select=c("CHR","POS","SNPID","Allele1","Allele2","BETA","SE","p.value","N","AF_Allele2"))
+out_raw <- match_outcome(out_raw, clumped_exp$SNP)
+out_raw$phenotype <- "T2D"
+out_dat <- format_data(as.data.frame(out_raw),
     type = "outcome",
     snp_col = "SNPID",
     beta_col = "BETA",
@@ -316,6 +369,9 @@ out_dat <- format_data( out_raw,
     effect_allele_col = "Allele2",
     other_allele_col = "Allele1",
     pval_col = "p.value",
+    phenotype_col = "phenotype",
+    samplesize_col= "N",
+    eaf_col="AF_Allele2"
 )
 ```
 
@@ -325,17 +381,22 @@ out_dat <- format_data( out_raw,
 ### Harmonizing data
 
 ```R
-harmonized_data <- harmonise_data(clumped_exp,out_dat,action=1)
+harmonized_data <- harmonise_data(clumped_exp, out_dat, action = 2)
+print(with(harmonized_data, table(palindromic, ambiguous, mr_keep, useNA = "ifany")))
+harmonized_data <- subset(harmonized_data, mr_keep)
+stopifnot(nrow(harmonized_data) > 0)
 ```
 
 ---
 
 
 ### Perform MR analysis
-
+The tables and figures below illustrate a historical run. Recompute them after filtering and harmonization.
 ```R
 res <- mr(harmonized_data)
+```
 
+```text
 id.exposure	id.outcome	outcome	exposure	method	nsnp	b	se	pval
 <chr>	<chr>	<chr>	<chr>	<chr>	<int>	<dbl>	<dbl>	<dbl>
 9J8pv4	IyUv6b	outcome	exposure	MR Egger	28	1.3337580	0.69485260	6.596064e-02
@@ -344,6 +405,9 @@ id.exposure	id.outcome	outcome	exposure	method	nsnp	b	se	pval
 9J8pv4	IyUv6b	outcome	exposure	Simple mode	28	0.6097842	0.15180476	4.232158e-04
 9J8pv4	IyUv6b	outcome	exposure	Weighted mode	28	0.5946778	0.12820220	8.044488e-05
 ```
+
+<span id="the-historical-ivw-q-of-7066579-on-27-df-indicates-marked-heterogeneity-inspect-influential-variants-ld-harmonization-and-instrument-validity-an-egger-intercept-p-near-0248-cannot-exclude-pleiotropy-reassess-with-leave-one-out-and-robust-estimators-before-drawing-a-causal-conclusion"></span>
+The historical IVW Q of 706.6579 on 27 df indicates marked heterogeneity. Inspect influential variants, LD, harmonization and instrument validity. An Egger intercept P near 0.248 cannot exclude pleiotropy. Reassess with leave-one-out and robust estimators before drawing a causal conclusion.
 
 ---
 
@@ -360,7 +424,9 @@ Test if there is heterogeneity among the causal effect of x on y estimated from 
 
 ```R
 mr_heterogeneity(harmonized_data)
+```
 
+```text
 id.exposure	id.outcome	outcome	exposure	method	Q	Q_df	Q_pval
 <chr>	<chr>	<chr>	<chr>	<chr>	<dbl>	<dbl>	<dbl>
 9J8pv4	IyUv6b	outcome	exposure	MR Egger	670.7022	26	1.000684e-124
@@ -376,7 +442,9 @@ Intercept in MR-Egger
 
 ```R
 mr_pleiotropy_test(harmonized_data)
+```
 
+```text
 id.exposure	id.outcome	outcome	exposure	egger_intercept	se	pval
 <chr>	<chr>	<chr>	<chr>	<dbl>	<dbl>	<dbl>
 9J8pv4	IyUv6b	outcome	exposure	-0.03603697	0.0305241	0.2484472
@@ -539,27 +607,29 @@ p4[[1]]
 
 ## MR Steiger directionality test
 
-MR Steiger directionality test is a method to test the causal direction.
+Set `T2D_POPULATION_PREVALENCE` using an external population estimate matched to the target and document its source. Pass several plausible fractions as a comma-separated string to compare results across K. The code uses the overall case fraction as an approximation for each SNP. Report each K and its source. The BBJ case fraction 45,383/177,415 is an ascertainment statistic. Verify these counts against the release and use variant-specific counts where available. Steiger compares explained variance and is sensitive to measurement error. An unavailable P value cannot establish direction.
 
-Steiger test: test whether the SNP-outcome correlation is greater than the SNP-exposure correlation.
-
-```R
-harmonized_data$"r.outcome" <- get_r_from_lor(
-  harmonized_data$"beta.outcome",
-  harmonized_data$"eaf.outcome",
-  45383,
-  132032,
-  0.26,
-  model = "logit",
-  correction = FALSE
-)
-
-out <- directionality_test(harmonized_data)
-out
-
-id.exposure	id.outcome	exposure	outcome	snp_r2.exposure	snp_r2.outcome	correct_causal_direction	steiger_pval
-<chr>	<chr>	<chr>	<chr>	<dbl>	<dbl>	<lgl>	<dbl>
-rvi6Om	ETcv15	BMI	T2D	0.02125453	0.005496427	TRUE	NA
+```r
+# Supply one or more externally justified values separated by commas.
+K <- unique(as.numeric(strsplit(Sys.getenv("T2D_POPULATION_PREVALENCE"), ",", fixed=TRUE)[[1]]))
+if (!length(K) || any(!is.finite(K) | K <= 0 | K >= 1))
+    stop("Set T2D_POPULATION_PREVALENCE to population fractions strictly between 0 and 1")
+steiger_at <- function(h, prevalence) {
+    stopifnot(nrow(h) > 0, all(is.finite(h$samplesize.exposure)), all(h$samplesize.exposure > 2),
+              all(is.finite(h$samplesize.outcome)), all(h$samplesize.outcome > 2),
+              all(h$eaf.outcome > 0 & h$eaf.outcome < 1))
+    h$r.exposure <- get_r_from_bsen(h$beta.exposure, h$se.exposure, h$samplesize.exposure)
+    h$r.outcome <- get_r_from_lor(h$beta.outcome, h$eaf.outcome, 45383, 132032,
+                                  prevalence, model = "logit", correction = FALSE)
+    stopifnot(all(is.finite(h$r.exposure)), all(is.finite(h$r.outcome)))
+    result <- directionality_test(h)
+    p <- result$steiger_pval
+    if (!length(p) || any(!is.finite(p) | p < 0 | p > 1))
+        stop("Directionality could not be evaluated")
+    data.frame(K = prevalence, result)
+}
+out <- do.call(rbind, lapply(K, function(k) steiger_at(harmonized_data, k)))
+print(out)
 ```
 
 Reference: Hemani, G., Tilling, K., & Davey Smith, G. (2017). Orienting the causal relationship between imprecisely measured traits using GWAS summary data. PLoS genetics, 13(11), e1007081.
@@ -603,3 +673,16 @@ Mendelian randomization, instrumental variable, two-sample MR, TwoSampleMR, plei
 - Skrivankova, V. W., Richmond, R. C., Woolf, B. A., Yarmolinsky, J., Davies, N. M., Swanson, S. A., ... & Richards, J. B. (2021). Strengthening the reporting of observational studies in epidemiology using Mendelian randomization: the STROBE-MR statement. Jama, 326(16), 1614-1621.
 - Lawlor, D. A., Tilling, K., & Davey Smith, G. (2016). Triangulation in aetiological epidemiology. International Journal of Epidemiology, 45(6), 1866-1886.
 - Munafò, M. R., & Davey Smith, G. (2018). Robust research needs many lines of evidence. Nature, 553, 399-401.
+
+## Correction
+
+- **2026-12-21 · A20** Supplied sample sizes and both correlations before Steiger testing.
+- **2026-12-21 · A21** Checked rsIDs, overlap, strand ambiguity and external prevalence.
+- **2026-12-21 · A47** Interpreted heterogeneity and the Egger intercept cautiously.
+- **2026-12-21 · A20, A21** Added a unique SNV lookup, overlap counts and a prevalence sensitivity table with P-value checks.
+- **2026-12-21** Added spacing so Markdown renders the intended lists.
+- **2026-12-21** Documented distinct MR inputs, archive paths and local validation.
+- **2026-12-21** Kept explanatory text out of the table of contents and preserved its original link.
+- **2026-12-21** Prepared BBJ T2D from the GWAS Catalog and documented instrument coverage.
+- **2026-12-21** Aligned the R imports and version check with the notebook and listed the compressed-input dependency.
+- **2026-12-21** Linked the shared data reference for this analysis.

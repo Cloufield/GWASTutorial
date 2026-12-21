@@ -4,6 +4,7 @@ Job scheduling systems (also called workload managers or batch systems) are esse
 
 !!! note "When to use job schedulers"
     Job schedulers are typically used when:
+
     - Running long-running analyses that exceed a few minutes
     - Working on shared computing clusters
     - Requiring specific resources (CPU cores, memory, GPUs)
@@ -66,12 +67,14 @@ Create a job script (e.g., `my_job.sh`):
 #SBATCH --mem=8G
 
 # Load required modules (if using module system)
-# module load plink/2.0
+# module load plink/1.9
 
 # Your analysis commands
-plink --bfile data --out results
+plink --bfile data --freq --out results || exit 1
+test -s results.log && test -s results.frq || exit 1
 ```
 
+Check the job exit status and inspect `results.log` and `results.frq` in the job working directory. Use separate output prefixes for concurrent jobs.
 Submit the job:
 
 ```bash
@@ -142,7 +145,8 @@ export PATH=~/tools/bin:$PATH
 export OMP_NUM_THREADS=4
 
 # Your analysis commands
-plink --bfile data --out results
+plink --bfile data --freq --out results || exit 1
+test -s results.log && test -s results.frq || exit 1
 ```
 
 Submit the job:
@@ -206,3 +210,8 @@ $ qsub my_job.sh
 - **Slurm**: [Official Documentation](https://slurm.schedmd.com/documentation.html)
 - **UGE**: [Wikipedia - Univa Grid Engine](https://en.wikipedia.org/wiki/Univa_Grid_Engine)
 - Check with your cluster administrator for system-specific documentation and available queues
+
+## Correction
+
+- **2026-12-21 · A70** Added frequency estimation to both scheduler examples.
+- **2026-12-21** Added spacing so Markdown renders the intended lists.

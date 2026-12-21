@@ -16,8 +16,14 @@ This tutorial is provided by the [Laboratory of Complex Trait Genomics (Kamatani
 - @Cloufield : https://github.com/Cloufield
 - @TakeuchiYohei : https://github.com/TakeuchiYohei
 
+We used ChatGPT (OpenAI) to help review the tutorial’s scientific explanations, statistical formulas, and code examples.
+
 ---
 
+
+## License and attribution
+
+The [MIT License](../LICENSE) covers original tutorial code and text. For datasets, software and illustrations, check the [third-party notices](../THIRD_PARTY_NOTICES.md) and the terms of the specific release you use.
 
 ## Contact Us
 This repository is currently maintained by [Yunye He](https://github.com/Cloufield). 
@@ -27,4 +33,7 @@ If you have any questions or suggestions, please feel free to contact [gwaslab@g
 Enjoy this real "Manhattan plot"!
 
 <img width="686" alt="image" src="https://user-images.githubusercontent.com/40289485/209780549-54a24fdd-485b-4875-8f40-d6812eb644fe.png">
- 
+
+## Correction
+
+- **2026-12-21** Added licensing and attribution guidance.

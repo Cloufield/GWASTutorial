@@ -2,8 +2,10 @@
 module_id: 45_SMR
 type: hands_on
 title: SMR - Summary-data-based Mendelian Randomization
-prerequisites: [06_Association_tests, 08_LDSC]
-tools: [smr]
+prerequisites: [01_Dataset, 06_Association_tests, 08_LDSC]
+primary_script: run_smr.sh
+produces: [t2d_bbj.ma, t2d_smr_mqtl.smr, t2d_smr_mqtl.filtered.smr]
+tools: [smr, python]
 concepts:
   - summary-data-based Mendelian randomization
   - eQTL
@@ -35,7 +37,7 @@ The basic logic is:
 
 - From a GWAS, we know a SNP is associated with a trait.
 - From an eQTL study, we know the same SNP is associated with the expression of a specific gene.
-- If both associations are driven by the same underlying causal variant, this gene is likely involved in the trait.
+- Shared genetic associations prioritize candidates for follow-up. The data alone cannot identify a mediated pathway.
 
 Although the method is named after eQTLs, it works with any type of molecular QTL (xQTL):
 
@@ -86,21 +88,22 @@ where $\chi^2_{zy}$ and $\chi^2_{zx}$ are the chi-squared statistics from the GW
 - **Pleiotropy**: a single causal variant affecting both expression and the trait
 - **Linkage**: two distinct causal variants that happen to be in LD
 
-The HEIDI (HEterogeneity In Dependent Instruments) test distinguishes between these two scenarios. The key idea is simple: if a single shared variant drives both signals, then the ratio $\hat{b}_{zy} / \hat{b}_{zx}$ should be **the same** no matter which nearby SNP we use to compute it. If two different variants are responsible, the ratio will vary across SNPs.
+HEIDI tests for heterogeneity of SNP-specific ratio estimates under a shared-signal model. Its power depends on marker coverage, LD and instrument strength.
 
 HEIDI tests this by comparing the SMR estimate at each nearby SNP $i$ to that at the top eQTL:
 
 $$d_i = \hat{b}_{xy}(i) - \hat{b}_{xy}(\text{top})$$
 
-If pleiotropy is true, all $d_i$ should be close to zero. HEIDI combines these differences into a single test statistic ($T_{HEIDI} \sim \chi^2_{m-1}$, where $m$ is the number of SNPs) that accounts for LD between SNPs. A significant result ($p_{HEIDI} < 0.05$) rejects the pleiotropy model in favor of linkage.
+Under a single shared signal the contrasts should be near zero. HEIDI combines them while accounting for LD. Check the effective instrument count, ancestry match and sensitivity to secondary signals.
 
 !!! info "Interpreting SMR and HEIDI results together"
 
     | SMR p-value | HEIDI p-value | Interpretation |
     |---|---|---|
-    | Significant | Not significant ($\geq 0.05$) | Pleiotropic association (gene likely involved) |
-    | Significant | Significant ($< 0.05$) | Likely due to linkage (two distinct causal variants) |
-    | Not significant | — | No association detected |
+    | Significant | $\geq 0.05$ | Compatible with a shared signal at the available power. Mediation remains unresolved. |
+    | Significant | $<0.05$ | Evidence of heterogeneity. Consider linkage, additional signals or LD mismatch. |
+    | Either unavailable | Missing or invalid test | Cannot evaluate both criteria |
+    | Not significant | Valid | Insufficient SMR evidence |
 
 ---
 
@@ -109,7 +112,7 @@ If pleiotropy is true, all $d_i$ should be close to zero. HEIDI combines these d
 
 1. **Prepare input data**: GWAS summary statistics (GCTA-COJO format), xQTL summary data (BESD format), and an LD reference panel (PLINK binary format).
 2. **Run SMR test**: Identify genes whose expression is associated with the trait using the top cis-eQTL as the instrument.
-3. **Run HEIDI test**: Distinguish pleiotropy (shared causal variant) from linkage (distinct causal variants in LD).
+3. **Run HEIDI** to evaluate heterogeneity among instruments.
 4. **Filter results**: Select genes passing the SMR significance threshold ($p_{SMR} < 0.05/n_{probes}$) and not rejected by HEIDI ($p_{HEIDI} \geq 0.05$).
 5. **Visualize**: Generate SMR locus plots or explore results via the SMR Portal.
 
@@ -186,7 +189,10 @@ If your eQTL data are in other formats (e.g. Matrix eQTL, FastQTL, QTLtools, PLI
 
 A reference panel in PLINK binary format (`.bed`, `.bim`, `.fam`) is required for LD estimation in the HEIDI test. The reference sample should be from the same ancestry as the GWAS and eQTL studies.
 
----
+
+Prepare the chapter 01 PLINK files first. The script reads BBJ T2D from [GCST90018706](https://www.ebi.ac.uk/gwas/studies/GCST90018706) (N = 177,415) and matches the GRCh37 alleles to the original 1KG panel. It creates `GCST90018706.T2D.tsv.gz` locally, independently of PRS. For offline use, prepare the [shared cache](../docs/datasets.md#gwas-summary-statistics). In `45_functional_interpretation/`, supply `EAS.tar.gz` from the [EAS mQTL resource](../docs/datasets.md#molecular-qtl-data) or one matching `.besd`, `.esi` and `.epi` set under `EAS_mQTL/`. Run `bash run_smr.sh --offline` with SMR on PATH. Omitting `--offline` allows missing BBJ and mQTL downloads. Move any incomplete directory aside first. The file check verifies names and nonempty files. Confirm the dataset and binary format with the provider.
+
+Before running `run_smr.sh`, verify that BBJ, ESI and BIM use the same assembly and forward strand. The Python helper matches chromosome, position and unordered SNV pair, counts rsIDs across the entire ESI before selecting panel matches, rejects every repeated rsID (even outside the panel) and every repeated matching key in any input, preserves BIM order and uses Allele2 as the BBJ effect allele with AF_Allele2. Check printed overlap, ambiguous strand pairs and frequency discrepancies (`--diff-freq 0.2`). Missing panel matches are excluded from the GWAS input.
 
 
 ## SMR & HEIDI analysis
@@ -244,8 +250,8 @@ ProbeID  Probe_Chr  Gene  Probe_bp  SNP  SNP_Chr  SNP_bp  A1  A2  Freq  b_GWAS  
     A common filtering strategy is:
 
     1. Select probes with $p_{SMR}$ below a Bonferroni-corrected threshold (e.g. $0.05 / n_{probes}$).
-    2. Among these, retain probes with $p_{HEIDI} \geq 0.05$ (not rejected by the HEIDI test), indicating pleiotropy rather than linkage.
-    3. Probes with `NA` for `p_HEIDI` indicate too few SNPs for the HEIDI test; interpret with caution.
+    2. Require finite values in [0, 1] for both tests. The helper uses all probe rows for Bonferroni correction (one test per row). Retain significant SMR with HEIDI ≥ 0.05 as candidates.
+    3. Inspect separate `.invalid_smr`, `.invalid_heidi`, `.heterogeneity` and `.nonsignificant` files. The first failed validity check takes precedence. No missing result counts as a candidate.
 
 ---
 
@@ -636,3 +642,14 @@ SMR, HEIDI, eQTL, mQTL, sQTL, summary-data-based Mendelian randomization, pleiot
 - SMR software and documentation: [https://yanglab.westlake.edu.cn/software/smr/](https://yanglab.westlake.edu.cn/software/smr/)
 
 - SMR Portal (online tool and database): [https://yanglab.westlake.edu.cn/smr-portal/](https://yanglab.westlake.edu.cn/smr-portal/)
+
+## Correction
+
+- **2026-12-21 · A03** Validated both P values and separated unevaluable probes.
+- **2026-12-21 · A58** Matched unique SNV allele pairs across ESI, GWAS and BIM.
+- **2026-12-21 · A59** Qualified interpretation of HEIDI and limited power.
+- **2026-12-21 · A58** Documented order-independent exclusions across the entire ESI.
+- **2026-12-21** Documented local BBJ, LD and mQTL inputs.
+- **2026-12-21** Matched Catalog T2D to the chapter 01 LD panel for SMR.
+- **2026-12-21** Listed the original 1KG dataset, SMR entry point and output files in the module index.
+- **2026-12-21** Linked the shared data reference for this analysis.

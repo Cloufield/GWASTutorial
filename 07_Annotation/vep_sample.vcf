@@ -1,0 +1,6 @@
+##fileformat=VCFv4.2
+##reference=GRCh37
+##contig=<ID=1,length=249250621>
+##Correction=2026-12-21 A10 Added the default GRCh37 SNV example
+#CHROM	POS	ID	REF	ALT	QUAL	FILTER	INFO
+1	15774	1:15774:G:A	G	A	.	PASS	.

@@ -28,6 +28,7 @@ The **International HapMap Project** was a collaborative effort launched in 2002
 - **HapMap Phase 3** (2010): Significantly expanded to include ~1.6 million SNPs across 1,184 individuals from 11 populations, providing better global representation
 
 The HapMap project was instrumental in:
+
 - Identifying tag SNPs for genome-wide association studies
 - Understanding patterns of linkage disequilibrium across populations
 - Providing reference data for imputation methods
@@ -47,11 +48,12 @@ The **1000 Genomes Project** was launched in 2008 as a follow-up to HapMap, with
 
 **Key milestones:**
 
-- **Phase 1** (2010): Pilot phase with low-coverage sequencing of 179 individuals from 3 populations
-- **Phase 2** (2012): Expanded to 1,092 individuals from 14 populations
+- **Pilot publication (2010)** included low-coverage sequencing of 179 individuals in three populations.
+- **Phase 1 publication (2012)** reported 1,092 individuals in 14 populations.
 - **Phase 3** (2015): Final phase with 2,504 individuals from 26 populations, providing the most comprehensive catalog of human genetic variation at the time
 
 The 1000 Genomes Project made significant contributions:
+
 - Identified millions of previously unknown variants, including rare variants
 - Provided high-quality reference panels for imputation
 - Enabled population-specific variant frequency estimation
@@ -59,6 +61,7 @@ The 1000 Genomes Project made significant contributions:
 - Created phased haplotype data for better imputation accuracy
 
 Both projects have been fundamental resources for GWAS, providing reference data that enables researchers to:
+
 - Impute untyped variants in their studies
 - Understand population-specific allele frequencies
 - Perform fine-mapping and functional annotation
@@ -182,3 +185,8 @@ HapMap, 1000 Genomes Project (1KG), Ancestry
 5. **1000 Genomes Project Consortium.** An integrated map of genetic variation from 1,092 human genomes. *Nature* **491**, 56-65 (2012). [doi:10.1038/nature11632](https://doi.org/10.1038/nature11632)
 
 6. **1000 Genomes Project Consortium.** A global reference for human genetic variation. *Nature* **526**, 68-74 (2015). [doi:10.1038/nature15393](https://doi.org/10.1038/nature15393)
+
+## Correction
+
+- **2026-12-21 · A56** Separated the pilot from the Phase 1 publication.
+- **2026-12-21** Added spacing so Markdown renders the intended lists.

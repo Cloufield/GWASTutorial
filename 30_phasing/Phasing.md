@@ -122,9 +122,9 @@ We will show two examples:
 
 !!! note "Required data and tools"
 
-    - **Genotype data (PLINK binary)** — QC'd `.bed`/`.bim`/`.fam`; this tutorial starts from `sample_data.clean` produced in [04_Data_QC](../04_Data_QC/README.md). Alleles are then matched to the **reference genome FASTA** before phasing (see [Prepare for phasing](#prepare-for-phasing)).
+    - **Genotype data (PLINK binary)** — QC'd `.bed`/`.bim`/`.fam`; this tutorial starts from `sample_data.clean` produced in [04_Data_QC](../04_Data_QC/). Alleles are then matched to the **reference genome FASTA** before phasing (see [Prepare for phasing](#prepare-for-phasing)).
     - **Reference genome FASTA (GRCh37)** — same assembly as the tutorial data and SHAPEIT2 reference (e.g. **human_g1k_v37** from the [1000 Genomes FTP](https://ftp.1000genomes.ebi.ac.uk/vol1/ftp/technical/reference/)); keep contig names consistent with your `.bim` (here `1`, `2`, …). If needed, build an index with `samtools faidx your.fasta`.
-    - **Sample list (optional)** — plain-text `--keep` file to subset individuals; the examples use `JPT.sample` from [01_Dataset](../01_Dataset/README.md).
+    - **Sample list (optional)** — plain-text `--keep` file to subset individuals; the examples use `JPT.sample` from [01_Dataset](../01_Dataset/).
     - **PLINK 2** (`plink2`) — to align alleles with `--ref-from-fa` (see below) and to subset by chromosome, MAF, and samples before phasing.
     - **SHAPEIT2** — for reference-based phasing; install from the [SHAPEIT2 download page](https://mathgen.stats.ox.ac.uk/genetics_software/shapeit/shapeit.html#download). You also need the **1000 Genomes Phase I integrated haplotypes** (SHAPEIT2 format, **b37**), plus **per-chromosome genetic maps**, from the [IMPUTE2 reference data](https://mathgen.stats.ox.ac.uk/impute/impute_v2.html#reference) (as described in the SHAPEIT2 documentation).
     - **Eagle2** — for cohort-based phasing; install from the [Eagle website](https://alkesgroup.broadinstitute.org/Eagle/). Download a **genetic map** for your genome build (the examples use a **hg19/GRCh37** map such as `genetic_map_hg19_withX.txt.gz`).
@@ -137,7 +137,7 @@ We will show two examples:
 
 ## Prepare for phasing
 
-Before phasing, alleles should match the **reference base on the genome assembly** you use for the reference panel (here **GRCh37 / b37**). With **PLINK 2**, point `--fa` at that assembly’s FASTA and use `--ref-from-fa` so each variant’s reference allele is taken from the sequence at the `.bim` position (see also [Alleles — reference from FASTA](../36_alleles/README.md)).
+Before phasing, alleles should match the **reference base on the genome assembly** you use for the reference panel (here **GRCh37 / b37**). With **PLINK 2**, point `--fa` at that assembly’s FASTA and use `--ref-from-fa` so each variant’s reference allele is taken from the sequence at the `.bim` position (see also [Alleles — reference from FASTA](../36_alleles/)).
 
 If you do not already have **human_g1k_v37** (1000 Genomes GRCh37 reference), download and decompress it (optional: the `.fai` index for random access):
 
@@ -174,7 +174,7 @@ plink2 \
 
 ## Subset PLINK data for phasing (shared input)
 
-The SHAPEIT2 and Eagle2 examples below intentionally use **the same** PLINK binary prefix (`sample_data.chr22.clean`) so both tools read identical samples and SNPs (JPT only, chromosome 22, MAF ≥ 0.05). Run this **once** after [Prepare for phasing](#prepare-for-phasing); do not rebuild a separate extract for each tool.
+The SHAPEIT2 and Eagle2 examples below intentionally use **the same** PLINK binary prefix (`sample_data.chr22.clean`) to define the initial cohort and markers (JPT only, chromosome 22, MAF ≥ 0.05). Run this **once** after [Prepare for phasing](#prepare-for-phasing); do not rebuild a separate extract for each tool.
 
 ```
 inputbed=./sample_data.clean.alignment
@@ -224,37 +224,19 @@ Use **`inputbedchr22`** from [Subset PLINK data for phasing (shared input)](#sub
 
 The IMPUTE2 / SHAPEIT2 **Phase I integrated** reference haplotypes only cover a fixed SNP list. The tutorial chr22 extract usually contains **extra** SNPs (e.g. from a later 1KG release), which makes `shapeit -check` fail with *Reference and Main panels are not well aligned*.
 
-To avoid reading the large `legend.gz` every time, this repository ships **`chr22_phase1_shapeit_panel_positions.txt`**: one GRCh37 **bp position per line** (with `#` comments), precomputed as the intersection of the Phase I chr22 **SNP** legend and **`sample_data.chr22.clean.bim`** (including allele match). At runtime, **only the study `.bim`** is scanned: keep variant IDs whose physical position (column 4) is in that list, then `plink2 --extract`.
+Build the intersection on each run using the GRCh37 Phase I `legend.gz` header (id, position, a0, a1). `phasing_shapeit2.sh` checks the file and requires each position to occur exactly once in both the study BIM and reference legend. Study IDs must be present and unique. Only matching unordered SNV allele pairs are retained. Review `shapeit_chr22.refpanel_snps.excluded.tsv` for the first exclusion reason per rejected row. The script stops on an empty intersection. Inspect strand exclusions before phasing.
 
-```
-inputbedchr22=./sample_data.chr22.clean
-shapeit_positions=./chr22_phase1_shapeit_panel_positions.txt
-shapeit_extract=./shapeit_chr22.refpanel_snps.txt
+```bash
+bash phasing_shapeit2.sh
 inputbedshapeit=./sample_data.chr22.shapeit_ref
-
-awk -v chr=22 -v posfile=${shapeit_positions} '
-BEGIN {
-  while ((getline p < posfile) > 0) {
-    if (p ~ /^#/ || p == "") continue
-    keep[p + 0] = 1
-  }
-  close(posfile)
-}
-$1 == chr && keep[$4] {
-  print $2
-}' ${inputbedchr22}.bim > ${shapeit_extract}
-
-plink2 \
-    --bfile ${inputbedchr22} \
-    --extract ${shapeit_extract} \
-    --make-bed \
-    --out ${inputbedshapeit}
 ```
+
+The following commands explain the steps performed by the script.
 
 Use **`inputbedshapeit`** (not `inputbedchr22`) in all SHAPEIT2 commands below. **Eagle2** keeps **`inputbedchr22`** (same samples, full SNP set).
 
 !!! note "Other cohorts or builds"
-    If your `.bim` changes, regenerate `chr22_phase1_shapeit_panel_positions.txt` once (e.g. with a short `awk` over `zcat …legend.gz` and your `.bim` to require `SNP` rows and matching alleles), or set `SHAPEIT_PANEL_POSITIONS` when running `phasing_shapeit2.sh`.
+    Match assembly, chromosome and allele orientation first. Compare phasers on shared samples and variants.
 
 Then check alignment between this reduced study panel and the reference haplotypes:
 
@@ -318,6 +300,7 @@ A look at the phased VCF:
 
 !!! note "VCF genotype notation"
     In VCF files, the separator between alleles in the GT (genotype) field has different meanings:
+
     - `/` (forward slash): Indicates **unphased** genotypes (e.g., `0/1` means heterozygous, but the phase is unknown)
     - `|` (pipe): Indicates **phased** genotypes (e.g., `0|1` means the first allele is on one chromosome and the second allele is on the homologous chromosome)
     
@@ -402,3 +385,11 @@ Excerpt from `1KG.JPT.chr22.phased.eagle2.cohort_based.vcf.gz` after a tutorial 
 - (**SHAPEIT5**) Delaneau, O., Zagury, J. F., Robinson, M. R., Marchini, J. L., & Dermitzakis, E. T. (2019). Accurate, scalable and integrative haplotype estimation. Nature Communications, 10(1), 5436. https://doi.org/10.1038/s41467-019-13225-y
 
 - (**BEAGLE**) Browning, S. R., & Browning, B. L. (2007). Rapid and accurate haplotype phasing and missing-data inference for whole-genome association studies by use of localized haplotype clustering. The American Journal of Human Genetics, 81(5), 1084-1097. https://doi.org/10.1086/521987
+
+## Correction
+
+- **2026-12-21 · A27** Derived matched SNVs from the specified SHAPEIT legend.
+- **2026-12-21 · B02** Repaired cross-chapter navigation in the source and site.
+- **2026-12-21 · A27** Clarified which subset reaches each phasing tool and where to inspect exclusions.
+- **2026-12-21 · B02** Use chapter directories in the repository and page links in the site export.
+- **2026-12-21** Added spacing so Markdown renders the intended lists.

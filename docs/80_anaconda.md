@@ -8,23 +8,9 @@ It is a very handy tool when you need to manage python packages.
 
 https://www.anaconda.com/products/distribution
 
-For example, download the latest linux version:
+Conda manages packages and environments. Miniconda and Anaconda Distribution are different installers. Packages, channels and repository services can have different terms. Check the [current terms](https://www.anaconda.com/legal/terms/terms-of-service) and your institution’s agreements for the intended use.
 
-```
-wget https://repo.anaconda.com/archive/Anaconda3-2021.11-Linux-x86_64.sh
-```
-
-![image](https://user-images.githubusercontent.com/40289485/161550000-43448964-fdd6-4f76-bd63-51e108c4c0e7.png)
-
-
-# Install
-```
-# give it permission to execute
-chmod +x Anaconda3-2021.11-Linux-x86_64.sh 
-
-# install
-bash ./Anaconda3-2021.11-Linux-x86_64.sh
-```
+The 2021.11 Linux installer was a historical example. Select an installer for your operating system and architecture, verify its checksum, and follow the publisher's current installation steps. Check installed packages with `conda list`.
 
 Follow the instructions on :
 https://docs.anaconda.com/anaconda/install/linux/
@@ -62,3 +48,7 @@ conda list
 # list all your current environments 
 conda env list
 ```
+
+## Correction
+
+- **2026-12-21 · A64** Separated installers, repository terms and kernel installation.

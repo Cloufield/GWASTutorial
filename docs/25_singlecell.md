@@ -23,7 +23,7 @@ by the *biological question being asked* and the *resolution of inference*.
 
 !!! note "Required data and tools"
 
-    Needs depend on the method (see [Approaches](#approaches)). Typically you need **GWAS summary statistics** (and often **LD scores** or a **reference panel**), plus **method-specific software** — e.g. [LDSC](../08_LDSC/README.md), [MAGMA](../09_Gene_based_analysis/README.md), or single-cell atlases and integration tools cited in each subsection.
+    Needs depend on the method (see [Approaches](#approaches)). Typically you need **GWAS summary statistics** (and often **LD scores** or a **reference panel**), plus **method-specific software** — e.g. [LDSC](08_LDSC.md), [MAGMA](09_Gene_based_analysis.md), or single-cell atlases and integration tools cited in each subsection.
 
 ---
 
@@ -87,30 +87,36 @@ Methods can be organized along two orthogonal axes:
 *(Variant-level or gene-level; population-wide signal)*
 
 **Representative methods:**
+
 - LDSC-seg (stratified LD Score Regression) - [GitHub](https://github.com/bulik/ldsc)
-- MAGMA (gene-property and gene-set analysis) - [Software](https://ctg.cncr.nl/software/magma)
+- MAGMA (gene-property and gene-set analysis) - [Software](https://cncr.nl/research/magma/)
 
 **Core question:**
 "Are GWAS signals enriched in genes or annotations specific to certain cell types?"
 
 **Core idea:**
+
 - Derive cell-type-specific annotations from expression or chromatin data
 - Partition GWAS heritability (LDSC-seg) or gene-level association (MAGMA)
 - Test enrichment while accounting for LD and baseline genomic features
 
 **Typical inputs:**
+
 - GWAS summary statistics
 - Cell-type aggregated expression or accessibility profiles
 - LD reference panels
 
 **Typical outputs:**
+
 - Enrichment statistics per cell type or tissue
 
 **Strengths:**
+
 - Robust, LD-aware, interpretable
 - Ideal as a first-pass prioritization step
 
 **Limitations:**
+
 - Limited resolution (cell type rather than individual cells)
 - Sensitive to gene-to-SNP mapping choices
 
@@ -134,29 +140,35 @@ Cell-type Aggregated Expression/Accessibility Profiles
 *(Cell-level resolution; heterogeneity-aware)*
 
 **Representative methods:**
+
 - scDRS - [GitHub](https://github.com/martinjzhang/scDRS)
 
 **Core question:**
 "Which individual cells or cellular states are most relevant to a given disease?"
 
 **Core idea:**
+
 - Convert GWAS summary statistics into gene-level disease scores
 - Score each cell by coordinated expression of disease-associated genes
 - Use matched control gene sets for calibration and statistical testing
 
 **Typical inputs:**
+
 - scRNA-seq data (cell-by-gene expression matrix)
 - GWAS summary statistics or derived gene scores
 
 **Typical outputs:**
+
 - Disease relevance score per cell
 - Cluster- or state-level summaries
 
 **Strengths:**
+
 - Captures within–cell-type heterogeneity
 - Highlights rare, transient, or activated states
 
 **Limitations:**
+
 - Expression-based (does not directly model regulatory variants)
 - Interpretation is correlational rather than causal
 
@@ -181,30 +193,36 @@ GWAS Summary Statistics
 *(Mechanistic and regulatory interpretation)*
 
 **Representative methods:**
+
 - sc-linker - [GitHub](https://github.com/karthikj89/scgenetics)
 
 **Core question:**
 "Which genes mediate GWAS loci, and in which cell types do they act?"
 
 **Core idea:**
+
 - Integrate GWAS loci with single-cell chromatin accessibility and expression
 - Link non-coding variants to regulatory elements
 - Connect regulatory elements to target genes in a cell-type-specific manner
 
 **Typical inputs:**
+
 - GWAS summary statistics or fine-mapped loci
 - scATAC-seq / multiome data
 - Single-cell gene expression
 
 **Typical outputs:**
+
 - Prioritized causal genes per locus
 - Cell-type-specific regulatory links
 
 **Strengths:**
+
 - Moves toward causal interpretation
 - Explicitly models regulatory context
 
 **Limitations:**
+
 - Requires high-quality regulatory maps
 - Peak-to-gene linking remains noisy
 
@@ -229,12 +247,14 @@ GWAS Summary Statistics / Fine-mapped Loci
 *(Tissue architecture and microenvironment context)*
 
 **Representative methods:**
+
 - gsMap - [GitHub](https://github.com/JianYang-Lab/gsMap)
 
 **Core question:**
 "Where in the tissue does genetic risk manifest?"
 
 **Core idea:**
+
 - Use Graph Neural Network (GNN) to identify homogeneous spots (microdomains) based on gene expression patterns and spatial coordinates
 - Compute gene specificity scores (GSS) for each spot by comparing gene expression ranks within microdomains versus the entire section
 - Map GSS to SNPs via distance-based windows (±50 kb from transcription start sites) and SNP-to-gene linking maps
@@ -242,6 +262,7 @@ GWAS Summary Statistics / Fine-mapped Loci
 - Aggregate spot-level associations to spatial regions using the Cauchy combination test
 
 **Typical inputs:**
+
 - Spatial transcriptomics data (with spatial coordinates and gene expression profiles)
 - GWAS summary statistics
 - LD reference panels
@@ -249,17 +270,20 @@ GWAS Summary Statistics / Fine-mapped Loci
 - Optional: cell type annotation priors
 
 **Typical outputs:**
+
 - Enrichment statistics and P-values per spatial spot
 - Spatial maps of trait-associated cells or regions
 - Region-level aggregated associations
 
 **Strengths:**
+
 - Addresses sparsity and technical noise in ST data through microdomain aggregation
 - Provides spatially resolved mapping at cellular resolution
 - Adds anatomical and microenvironmental context
 - Essential for brain, cancer, and developmental studies
 
 **Limitations:**
+
 - Resolution depends on spatial technology (spot-level in high-resolution platforms, cluster-level in conventional platforms)
 - Requires high-quality SNP-to-gene linking maps
 - Computational intensity increases with spatial resolution
@@ -325,3 +349,10 @@ single-cell genomics, scRNA-seq, LDSC-SEG, MAGMA, scDRS, sc-linker, gsMap, cell-
 - **Jagadeesh, K. A., Dey, K. K., Montoro, D. T., Mohan, R., Gazal, S., Engreitz, J. M., Xavier, R. J., Price, A. L., Regev, A., et al.** (2022). Identifying disease-critical cell types and cellular processes by integrating single-cell RNA-sequencing and human genetics. *Nature Genetics*, 54(10), 1479–1492. https://doi.org/10.1038/s41588-022-01187-9 (sc-linker)
 
 - **Song, L., Chen, W., Hou, J., Guo, M., & Yang, J.** (2025). Spatially resolved mapping of cells associated with human complex traits. *Nature*, 641, 932–941. https://doi.org/10.1038/s41586-025-08757-x (gsMap)
+
+## Correction
+
+- **2026-12-21 · B02** Repaired cross-chapter navigation in the source and site.
+- **2026-12-21 · B02** Use chapter directories in the repository and page links in the site export.
+- **2026-12-21** Added spacing so Markdown renders the intended lists.
+- **2026-12-21** Updated the MAGMA software link.

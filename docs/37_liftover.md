@@ -5,7 +5,7 @@ This tutorial explains the basics of **liftover** and how to liftover **summary 
 !!! note "Understanding Coordinate Systems"
     Before using liftover tools, it's essential to understand the difference between **1-based** (VCF, UCSC web) and **0-based** (BED, UCSC tables) coordinate systems. Incorrect coordinate conversion is a common source of liftover errors.
 
-    See [Coordinate Systems](../38_coordinate_system/) for detailed explanations and conversion rules.
+    See [Coordinate Systems](38_coordinate_system.md) for detailed explanations and conversion rules.
 
 ---
 
@@ -338,6 +338,7 @@ This situation is **expected** and reflects real assembly differences,
 not a software bug. Below are the main mechanisms **with concrete toy examples**.
 
 > Notation:
+>
 > - hg19 positions are 1-based single-base coordinates.
 > - “→” denotes the liftover result in hg38.
 > - Examples are schematic (illustrative), not specific loci.
@@ -368,6 +369,7 @@ hg38 sequence (corrected, only one copy retained):
 ```
 
 Example coordinate behavior (schematic):
+
 - hg19:pos=1000 (D in copy1) → hg38:pos=2000 (D)
 - hg19:pos=1003 (D in copy2) → hg38:pos=2000 (D)  ✅ many-to-one
 
@@ -413,6 +415,7 @@ Example coordinate behavior:
 
 - Some liftover tools would instead flag this as **ambiguous** (multi-mapping) and
   drop one/both.
+
 - Many-to-one often appears after **post-liftover dedup/normalization**, even if the
   raw tool output differed.
 
@@ -489,3 +492,7 @@ For detailed information about the UCSC LiftOver tool, including installation, u
 - UCSC Genome Browser Wiki: **BlatJob.csh** (BLAT job execution script)  
   https://genomewiki.ucsc.edu/images/f/fa/BlatJob.csh.txt  
 - Zhao H et al. *A comprehensive evaluation of genome coordinate liftover tools*. NAR Genomics and Bioinformatics, 2020.
+
+## Correction
+- **2026-12-21 · B02** Use chapter directories in the repository and page links in the site export.
+- **2026-12-21** Added spacing so Markdown renders the intended lists.

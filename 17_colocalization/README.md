@@ -27,8 +27,8 @@ Colocalization analysis aims to determine whether two traits share the same caus
 !!! note "Required data and tools"
 
     - **Software: R** with **`coloc`** (and companion packages for SuSiE-/COJO-based extensions linked below).
-    - **Data: Summary statistics** for **two traits** in the same region — SNP IDs, effect estimates, and variances; quantitative traits need trait SD (`sdY`) ([Datasets used](#datasets-used)).
-    - **Reference: LD matrix** for those SNPs from a reference panel matched to **ancestry** ([Datasets used](#datasets-used)).
+    - **Data** — two regional datasets with harmonized SNP identifiers and effect alleles. Include dense shared coverage, even weak associations.
+    - **LD** — required for the SuSiE extension. Basic `coloc.abf` can use marginal effects without LD.
 
 ---
 
@@ -37,15 +37,15 @@ Colocalization analysis aims to determine whether two traits share the same caus
 [`Coloc`](https://journals.plos.org/plosgenetics/article?id=10.1371/journal.pgen.1004383) uses the assumption of 0 or 1 causal variant in each trait, and tests for whether they share the same causal variant.
 
 !!! note "Colocalization vs. Fine-mapping"
-    The assumption in colocalization is different from fine-mapping. In fine-mapping, the aim is to find the putative causal variants, which are determined at birth. In colocalization, the aim is to find the "signal overlapping" to support the causality inference, like eQTL → A trait. It is possible that the causal variants are different in two traits.
+    Fine-mapping localizes a signal within a trait. Colocalization compares support for shared versus distinct signals across traits. A shared signal alone cannot establish mediation.
 
 ---
 
 
 ### Datasets used
 
-* For binary traits, `coloc` requires "beta", "varbeta", and "snp". For quantitative traits, the trait standard deviation "sdY" is required to estimate the scale of estimated beta.
-* LD matrix will be a square numeric matrix of dimension equal to the number of SNPs, with dimnames corresponding to the SNP ids.
+* With estimates, supply aligned `snp`, `beta` and `varbeta = SE^2` plus `type` (`"cc"` or `"quant"`). For quantitative outcomes supply `sdY` or the MAF and N needed to estimate it. The P-value approximation needs P, MAF, N and, for case-control data, sample case fraction `s`.
+* For `coloc.susie`, fine-map each trait with its own sample size and matched signed LD. Check row and column names, allele orientation and SNP order before comparing signals. Vary the prior for sharing in sensitivity analyses.
 
 ---
 
@@ -66,7 +66,7 @@ Basically, five configurations are calculated:
 - **$H_3$**: both traits are associated, but with different causal variants
 - **$H_4$**: both traits are associated and share a single causal variant
 
-`PP.H4.abf` is the posterior probability that two traits share a same causal variant.
+`PP.H4.abf` is the posterior probability of one shared causal variant conditional on the model, region, data and priors. Validate each input with `coloc::check_dataset`. The displayed 100% is rounded.
 
 Then based on `H4` being true, a 95% credible set could be constructed (as a shared causal variant does not necessarily mean a specific variant).
 
@@ -114,3 +114,6 @@ colocalization, COLOC, posterior probability, credible set, SuSiE-Coloc, pleiotr
 - [Coloc: a package for colocalisation analyses](https://chr1swallace.github.io/coloc/articles/a01_intro.html)
 - Giambartolomei, C., Vukcevic, D., Schadt, E. E., Franke, L., Hingorani, A. D., Wallace, C., & Plagnol, V. (2014). Bayesian test for colocalisation between pairs of genetic association studies using summary statistics. *PLoS genetics*, 10(5), e1004383.
 
+## Correction
+
+- **2026-12-21 · A22** Separated coloc.abf and multi-signal LD requirements.

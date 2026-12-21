@@ -3,7 +3,7 @@
   "title": "Polygenic risk scores",
   "type": "hands_on",
   "source_readme": "10_PRS/README.md",
-  "primary_script": "run_prs.sh",
+  "primary_script": "clumping.sh",
   "prerequisites": [
     "04_Data_QC",
     "06_Association_tests"
@@ -12,7 +12,9 @@
     "1kgeas.clumped"
   ],
   "tools": [
-    "plink"
+    "plink",
+    "plink2",
+    "python"
   ],
   "concepts": [
     "polygenic risk score",
@@ -31,6 +33,16 @@
       "label": "plink"
     },
     {
+      "id": "tool_plink2",
+      "kind": "Tool",
+      "label": "plink2"
+    },
+    {
+      "id": "tool_python",
+      "kind": "Tool",
+      "label": "python"
+    },
+    {
       "id": "out_1kgeas_clumped",
       "kind": "Output",
       "label": "1kgeas.clumped"
@@ -44,6 +56,16 @@
       "id": "concept_clumping_and_thresholding",
       "kind": "Concept",
       "label": "clumping and thresholding"
+    },
+    {
+      "id": "10_PRS.step_evaluating_the_scores",
+      "kind": "Step",
+      "label": "Evaluating the scores"
+    },
+    {
+      "id": "10_PRS.step_clumping",
+      "kind": "Step",
+      "label": "clumping"
     }
   ],
   "edges": [
@@ -64,6 +86,16 @@
     },
     {
       "from": "10_PRS",
+      "to": "tool_plink2",
+      "type": "uses_tool"
+    },
+    {
+      "from": "10_PRS",
+      "to": "tool_python",
+      "type": "uses_tool"
+    },
+    {
+      "from": "10_PRS",
       "to": "out_1kgeas_clumped",
       "type": "produces"
     },
@@ -76,6 +108,16 @@
       "from": "10_PRS",
       "to": "concept_clumping_and_thresholding",
       "type": "defines_concept"
+    },
+    {
+      "from": "10_PRS",
+      "to": "10_PRS.step_evaluating_the_scores",
+      "type": "documents_step"
+    },
+    {
+      "from": "10_PRS.step_evaluating_the_scores",
+      "to": "10_PRS.step_clumping",
+      "type": "documents_step"
     }
   ]
 }

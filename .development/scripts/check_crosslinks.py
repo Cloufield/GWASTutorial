@@ -2,7 +2,7 @@
 """Verify relative links in Markdown files under docs/ resolve in the repository.
 
 Each docs/*.md file is treated as copied from a source tree (README or topic folder).
-Relative links are resolved from that source directory, not from docs/.
+Exported page links resolve under docs/. Other links use the original chapter directory.
 """
 
 from __future__ import annotations
@@ -65,6 +65,47 @@ def _target_exists(repo: Path, resolved: Path) -> bool:
     return False
 
 
+def export_chapter_links(docs_dir: Path) -> None:
+    """Convert links copied by deploy.sh to sibling site pages, retaining fragments."""
+    pattern = re.compile(r"(?<=\]\()\.\./(\d\d_\w+/|README\.md)(#[^)]*)?(?=\))")
+    for page in docs_dir.glob("*.md"):
+        text = page.read_text(encoding="utf-8")
+
+        def page_link(match):
+            name = "index.md" if match[1] == "README.md" else match[1].rstrip("/") + ".md"
+            if not (docs_dir / name).is_file():
+                raise ValueError(f"{page.name}: missing chapter page {name}")
+            return name + (match[2] or "")
+
+        converted = pattern.sub(page_link, text)
+        converted = converted.replace("](../docs/images/", "](images/")
+
+        prefix = "docs/" if page.name == "index.md" else "../docs/"
+        for name in ("datasets.md", "Visualization.md"):
+            converted = converted.replace(f"]({prefix}{name}", f"]({name}")
+
+        converted = re.sub(r"(?<=\]\()(?:\.\./)?LICENSE(?=\))", "LICENSE.txt", converted)
+        converted = converted.replace("](../THIRD_PARTY_NOTICES.md", "](THIRD_PARTY_NOTICES.md")
+
+        def script_link(match):
+            script = _source_base(docs_dir.parent, page.stem) / match[0]
+            if not script.is_file():
+                raise ValueError(f"{page.name}: missing script {script.name}")
+            return f"https://github.com/cloufield/GWASTutorial/blob/main/{page.stem}/{script.name}"
+
+        converted = re.sub(r"(?<=\]\()[\w.-]+\.(?:sh|py)(?=\))", script_link, converted)
+        if page.name == "index.md":
+            converted = converted.replace("](docs/images/", "](images/")
+            # Keep repository links to published chapters portable in local previews.
+            converted = re.sub(
+                r"(?<=\]\()https://cloufield\.github\.io/GWASTutorial/(\d\d_\w+|Visualization|Phasing|Imputation)/(?=[#)])",
+                lambda m: m[1] + ".md" if (docs_dir / (m[1] + ".md")).is_file() else m[0],
+                converted,
+            )
+        if converted != text:
+            page.write_text(converted, encoding="utf-8")
+
+
 def check_docs(repo: Path, docs_dir: Path) -> list[str]:
     errors: list[str] = []
     for md_path in sorted(docs_dir.glob("*.md")):
@@ -85,7 +126,15 @@ def check_docs(repo: Path, docs_dir: Path) -> list[str]:
             if url.startswith("/"):
                 continue
 
-            joined = (base / url).resolve()
+            if re.fullmatch(r"\.\./\d\d_\w+/", url):
+                errors.append(f"{md_path.name}: unexported chapter link {raw_url!r}")
+                continue
+            if (url.startswith("images/")
+                    or url in ("index.md", "datasets.md", "Visualization.md", "Phasing.md", "Imputation.md", "LICENSE.txt", "THIRD_PARTY_NOTICES.md")
+                    or re.fullmatch(r"\d\d_\w+\.md", url)):
+                joined = (docs_dir / url).resolve()
+            else:
+                joined = (base / url).resolve()
             try:
                 joined.relative_to(repo.resolve())
             except ValueError:
@@ -113,6 +162,8 @@ def main() -> int:
         default=None,
         help="Docs directory (default: <repo>/docs)",
     )
+    p.add_argument("--export-chapter-links", action="store_true",
+                   help="Rewrite copied chapter directory links as sibling Markdown links")
     args = p.parse_args()
     if args.repo is None:
         from _repo_paths import REPO_ROOT
@@ -124,6 +175,8 @@ def main() -> int:
     if not docs_dir.is_dir():
         print(f"error: docs directory not found: {docs_dir}", file=sys.stderr)
         return 2
+    if args.export_chapter_links:
+        export_chapter_links(docs_dir)
     errors = check_docs(repo, docs_dir)
     if errors:
         for line in errors:
@@ -136,3 +189,12 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
+# Correction
+# 2026-12-21 B02 Resolve exported chapter links relative to docs and provide an explicit export step.
+# Correction 2026-12-21 Export images, helper script URLs and local homepage links.
+# Correction 2026-12-21 Resolve dataset links from both GitHub sources and exported pages.
+# Correction 2026-12-21 Resolve site copies of the license and notices.
+# Correction 2026-12-21 Resolve image links relative to the exported homepage.
+# Correction 2026-12-21 Keep first-GWAS links and their section anchors in the local site.
+# Correction 2026-12-21 Resolve the phasing and imputation chapters locally in the workflow map.

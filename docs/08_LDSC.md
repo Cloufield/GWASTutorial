@@ -3,8 +3,8 @@ module_id: 08_LDSC
 type: hands_on
 title: LD score regression
 prerequisites: [06_Association_tests]
-produces: [BBJ_HDLC.sumstats.gz]
-primary_script: run_ldsc.sh
+produces: [BBJ_HDLC.sumstats.gz, BBJ_LDLC.sumstats.gz]
+primary_script: 0_munge.sh
 tools: [ldsc]
 concepts:
   - LD score regression
@@ -65,6 +65,7 @@ $$
 ![LD Score Regression Example](images/ld_score_example.jpg)
 
 For more details of LD score regression, please refer to :
+
 - Bulik-Sullivan, Brendan K., et al. "LD Score regression distinguishes confounding from polygenicity in genome-wide association studies." Nature genetics 47.3 (2015): 291-295.
 
 ---
@@ -86,11 +87,11 @@ For more details of LD score regression, please refer to :
 LDSC can be downloaded from github (GPL-3.0 license):
 [https://github.com/bulik/ldsc](https://github.com/bulik/ldsc)
 
-For ldsc, we need Anaconda to create virtual environment (for python2). 
-If you haven't installed Anaconda, please check [how to install anaconda](https://cloufield.github.io/GWASTutorial/80_anaconda/).
+Use a [Conda installation](80_miniconda.md) for the legacy LDSC environment. Start with Python 3.10+ active and save its path for the tutorial's input checks. Create the LDSC environment using the file in the LDSC clone. Keep the analysis interpreter separate.
 
 ```Bash
-# change to your directory for tools
+export PREP_PYTHON="$(command -v python3)"
+mkdir -p ~/tools
 cd ~/tools
 
 # clone the ldsc github repository
@@ -98,10 +99,8 @@ git clone https://github.com/bulik/ldsc.git
 
 # create a virtual environment for ldsc (python2)
 cd ldsc
-conda env create --file environment.yml  
-
-# activate ldsc environment
-conda activate ldsc
+conda env create --file environment.yml
+# Activate ldsc at the analysis step below.
 ```
 
 ---
@@ -110,12 +109,9 @@ conda activate ldsc
 
 ## Data preparation
 
-In this tutorial, we will use sample summary statistics for HDLC and LDLC from Jenger. 
-- Kanai, Masahiro, et al. "Genetic analysis of quantitative traits in the Japanese population links cell types to complex human diseases." Nature genetics 50.3 (2018): 390-400.
+We use the Japanese BioBank Japan (BBJ) studies from [Sakaue, Kanai et al. (2021)](https://pubmed.ncbi.nlm.nih.gov/34594039/). Choose the original GRCh37 files in the GWAS Catalog. The Miami plot shows the HapMap3 subset of the two Catalog studies. The example regression logs further down illustrate an earlier release. Rerun the scripts for current estimates.
 
-The Miami plot for the two traits:
-
-<img width="682" alt="image" src="https://user-images.githubusercontent.com/40289485/209749071-171c150a-19aa-41f0-b6e6-2ef5fa87370d.png">
+![HDL-C above and LDL-C below, by chromosome in the BBJ HapMap3 subset](images/bbj-catalog-miami.png)
 
 ---
 
@@ -123,13 +119,16 @@ The Miami plot for the two traits:
 ### Download sample summary statistics
 
 ```Bash
-# HDL-c and LDL-c in Biobank Japan
-wget -O BBJ_LDLC.txt.gz http://jenger.riken.jp/61analysisresult_qtl_download/
-wget -O BBJ_HDLC.txt.gz http://jenger.riken.jp/47analysisresult_qtl_download/
+# From 08_LDSC
+bash download_data.sh
 ```
 
 ---
 
+
+The helper prepares the Japanese HDL-C and LDL-C studies with Python 3.10+. It writes `GCST90018736.HDLC.tsv.gz` and `GCST90018741.LDLC.tsv.gz` in this chapter. For study sizes, raw files, matching rules and cache setup, see [Datasets & Reference Panels](datasets.md#gwas-summary-statistics). With the cache in place, run `bash download_data.sh --offline`.
+
+For LDSC, `A1` is the Catalog effect allele, `A2` is the other allele, and `EAF` and `BETA` refer to `A1`. The map supplies rsIDs. LDSC also needs the separate `w_hm3.snplist` allele list below.
 
 ### Download reference files
 
@@ -137,40 +136,36 @@ Precomputed LD-score resources for **S-LDSC** (standard LD scores, baseline and 
 
 For **this tutorial** (EAS BBJ traits), download and unpack the EAS archives from Zenodo, plus the HapMap3 allele list used by `munge_sumstats.py` (see note below). **EAS genome-wide LD scores** for univariate `--h2` / `--rg` and **LDSC-SEG** Cahoy scores are **not** in record 10515792; those still come from the Broad **requester-pays** bucket via `gsutil`.
 
-```Bash
-# Zenodo: S-LDSC reference files (v4)
-ZENODO=https://zenodo.org/records/10515792/files
+From the repository root, run the following in Bash. Only public files are requested. The helper checks Zenodo's published MD5 values before unpacking and verifies the paths expected by the numbered scripts.
 
-cd ~/tools/ldsc
-mkdir -p resource
-cd resource
+```bash
+(
+  set -e
+  helper="$PWD/scripts/prepare_data.py"
+  mkdir -p "$HOME/tools/ldsc/resource"
+  cd "$HOME/tools/ldsc/resource"
+  python3 "$helper" references
+)
+```
 
-# EAS weights, plink reference, and baseline LD scores (partitioned heritability)
-wget -c "${ZENODO}/1000G_Phase3_EAS_weights_hm3_no_MHC.tgz?download=1"
-wget -c "${ZENODO}/1000G_Phase3_EAS_plinkfiles.tgz?download=1"
-wget -c "${ZENODO}/1000G_Phase3_EAS_baseline_v1.2_ldscores.tgz?download=1"
-tar -xzf 1000G_Phase3_EAS_weights_hm3_no_MHC.tgz
-tar -xzf 1000G_Phase3_EAS_plinkfiles.tgz
-# Baseline archive unpacks baseline.* files at the top level; keep the layout expected by partitioned LDSC below
-mkdir -p 1000G_Phase3_EAS_baseline_v1_2_ldscores
-tar -xzf 1000G_Phase3_EAS_baseline_v1.2_ldscores.tgz -C 1000G_Phase3_EAS_baseline_v1_2_ldscores
+For an offline run, use the [public reference downloads and checksums](datasets.md#ld-reference-panels). Put the three EAS archives and `w_hm3.snplist.gz` in `~/tools/ldsc/resource/` and append `--offline` to the Python command. Remove any `?download=1` suffix from the filenames. Move conflicting files aside before retrying.
 
-# Optional on the same record: EAS baselineLD v2.2 (newer baseline-LD annotation set)
-# wget -c "${ZENODO}/1000G_Phase3_EAS_baselineLD_v2.2_ldscores.tgz?download=1"
-# tar -xzf 1000G_Phase3_EAS_baselineLD_v2.2_ldscores.tgz
+!!! warning "Separate requester-pays downloads"
+    Standard heritability and genetic correlation need `eas_ldscores/`. The cell-type example needs `Cahoy_EAS_1000Gv3_ldscores/`. Use approved local copies or run only the required commands below after confirming billing and setting `BILLING_PROJECT`. These requests may incur charges.
 
-# HapMap3 SNP list with reference alleles for --merge-alleles (required by munge_sumstats below).
-# Zenodo 10515792 provides hm3_no_MHC.list.txt (rsIDs only); for allele alignment use w_hm3.snplist, e.g.:
-wget -c "https://zenodo.org/records/7773502/files/w_hm3.snplist.gz?download=1"
-gunzip -f w_hm3.snplist.gz
-
+```bash
+(
+set -e
+cd "$HOME/tools/ldsc/resource"
+: "${BILLING_PROJECT:?Set an authorized billing project first}"
 # EAS LD scores for standard --h2 / --rg (Google Cloud, requester-pays — not on Zenodo 10515792)
-gsutil -u <project_name> cp gs://broad-alkesgroup-public-requester-pays/LDSCORE/eas_ldscores.tar.bz2 .
+gsutil -u "$BILLING_PROJECT" cp gs://broad-alkesgroup-public-requester-pays/LDSCORE/eas_ldscores.tar.bz2 .
 tar -xjf eas_ldscores.tar.bz2
 
 # Cell-type LDSC-SEG scores (Google Cloud, requester-pays)
-gsutil -u <project_name> cp gs://broad-alkesgroup-public-requester-pays/LDSCORE/LDSC_SEG_ldscores/Cahoy_EAS_1000Gv3_ldscores.tar.gz .
+gsutil -u "$BILLING_PROJECT" cp gs://broad-alkesgroup-public-requester-pays/LDSCORE/LDSC_SEG_ldscores/Cahoy_EAS_1000Gv3_ldscores.tar.gz .
 tar -xzf Cahoy_EAS_1000Gv3_ldscores.tar.gz
+)
 ```
 
 **EUR analyses** can take `1000G_Phase3_ldscores.tgz`, `1000G_Phase3_weights_hm3_no_MHC.tgz`, `1000G_Phase3_plinkfiles.tgz`, and the EUR baseline / baselineLD archives from the [same Zenodo record](https://zenodo.org/records/10515792) instead of the EAS filenames above.
@@ -182,25 +177,29 @@ tar -xzf Cahoy_EAS_1000Gv3_ldscores.tar.gz
 
 Before the analysis, we need to format and clean the raw sumstats.
 
-!!! note
-Rsid is used here. If the sumstats only contained id like CHR:POS:REF:ALT, annotate it first.
+After preparing the files, open a shell in `08_LDSC/` with Python 3.10+ active. Keep that interpreter for the offline data checks and activate the legacy environment for LDSC.
 
-```Bash
+```bash
+export PREP_PYTHON="$(command -v python3)"
+conda activate ldsc
+export PATH="$HOME/tools/ldsc:$PATH"
+bash 0_munge.sh
+```
+
+The script rechecks the cached inputs and runs the equivalent of the following commands. Keep the same shell for subsequent `ldsc.py` commands.
+
+```bash
 snplist=~/tools/ldsc/resource/w_hm3.snplist
 munge_sumstats.py \
-	--sumstats BBJ_HDLC.txt.gz \
-	--merge-alleles $snplist \
-	--a1 ALT \
-	--a2 REF \
-	--chunksize 500000 \
-	--out BBJ_HDLC
+    --sumstats GCST90018736.HDLC.tsv.gz \
+    --merge-alleles "$snplist" \
+    --a1 A1 --a2 A2 --frq EAF --signed-sumstats BETA,0 --N-col N \
+    --chunksize 500000 --out BBJ_HDLC
 munge_sumstats.py \
-  --sumstats BBJ_LDLC.txt.gz \
-	--a1 ALT \
-  --a2 REF \
-  --chunksize 500000 \
-  --merge-alleles $snplist \
-  --out BBJ_LDLC
+    --sumstats GCST90018741.LDLC.tsv.gz \
+    --merge-alleles "$snplist" \
+    --a1 A1 --a2 A2 --frq EAF --signed-sumstats BETA,0 --N-col N \
+    --chunksize 500000 --out BBJ_LDLC
 ```
 
 After munging, you will get two munged and formatted files:
@@ -237,7 +236,19 @@ ldsc.py \
 
 ```
 
-Let's check the results for HDLC:
+### GWAS Catalog results
+
+With the Japanese studies above, the local EAS LD scores and PLINK-NG LDSC v0.1, we obtained the following estimates. Filter settings and software versions can affect the results.
+
+| Quantity | SNPs in regression | Estimate (SE) |
+| --- | ---: | ---: |
+| HDL-C SNP heritability | 1,029,063 | 0.1707 (0.0260) |
+| LDL-C SNP heritability | 1,029,065 | 0.0817 (0.0126) |
+| HDL-C and LDL-C genetic correlation | 1,028,896 | 0.0147 (0.0905) |
+
+### Historical HDL-C log (2022)
+
+The example below shows how to read the output from the earlier release.
 
 ```Bash
 cat BBJ_HDLC.log
@@ -275,7 +286,7 @@ Analysis finished at Sat Dec 24 20:40:41 2022
 Total time elapsed: 6.57s
 ```
 
-We can see that from the log:
+The 2022 log gives the following values.
 
 - Observed scale h2 = 0.1583
 - lambda GC = 1.1523 
@@ -305,7 +316,7 @@ https://nealelab.github.io/UKBB_ldsc/viz_h2.html
 
 Cross-trait LD score regression is employed to estimate the genetic correlation between a pair of traits.
 
-Key idea: replace `\chi^2` in univariate LD score regression and the relationship (SNPs with high LD ) still holds.
+Regress the product of aligned z scores on LD score. The expression below assumes no additional correlated confounding.
 
 $$
 E[z_{1j}z_{2j}] = {{\sqrt{N_1N_2}\rho_g}\over{M}}l_j + {{\rho N_s}\over{\sqrt{N_1N_2}}}
@@ -313,7 +324,8 @@ $$
 
 - $z_ij$ : z score of trait i for SNP j
 - $N_i$ : sample size of trait i
-- $\rho$ : phenotypic correlation
+- $N_s$ is the number of individuals shared by the two studies.
+- $\rho$ is their cross-trait phenotypic correlation. With no overlap this intercept contribution vanishes. Shared population structure or technical artifacts may also affect the fitted intercept.
 - $\rho_g$ : genetic covariance 
 - $l_j$ : LD score
 - $M$ : number of SNPs
@@ -334,7 +346,7 @@ ldsc.py \
   --out BBJ_HDLC_LDLC
 
 ```
-Let's check the results:
+**Historical cross-trait log (2022).** The earlier release gave a different estimate. See the [GWAS Catalog results](#gwas-catalog-results) for the current example.
 
 ```
 *********************************************************************
@@ -458,13 +470,15 @@ ldsc.py \
 
 ## Sample script
 
-From the `08_LDSC` folder (after [Install LDSC](#install-ldsc) and downloading reference data):
+From the repository root, first complete [Install LDSC](#install-ldsc), prepare both BBJ files and check the reference paths in the numbered scripts.
 
 !!! example "Run the full pipeline"
     ```bash
     cd 08_LDSC
+    export PREP_PYTHON="$(command -v python3)"
     conda activate ldsc
-    ./run_ldsc.sh
+    bash 0_munge.sh && bash 1_ldsc_h2.sh && bash 2_ldsc_rg.sh && \
+        bash 3_ldsc_partitioned.sh && bash 4_ldsc_seg.sh
     ```
 
 Numbered helpers: `0_munge.sh`, `1_ldsc_h2.sh`, `2_ldsc_rg.sh`, `3_ldsc_partitioned.sh`, `4_ldsc_seg.sh`, `download_data.sh`.
@@ -483,4 +497,15 @@ LD score regression, LDSC, SNP heritability, genetic correlation, partitioned he
 - Bulik-Sullivan, Brendan, et al. "An atlas of genetic correlations across human diseases and traits." Nature genetics 47.11 (2015): 1236-1241.
 - Finucane, Hilary K., et al. "Partitioning heritability by functional annotation using genome-wide association summary statistics." Nature genetics 47.11 (2015): 1228-1235.
 - Finucane, Hilary K., et al. "Heritability enrichment of specifically expressed genes identifies disease-relevant tissues and cell types." Nature genetics 50.4 (2018): 621-629.
-- Kanai, Masahiro, et al. "Genetic analysis of quantitative traits in the Japanese population links cell types to complex human diseases." Nature genetics 50.3 (2018): 390-400.
+- [Sakaue, Kanai et al. (2021)](https://pubmed.ncbi.nlm.nih.gov/34594039/). Source of the Japanese GWAS Catalog summary statistics.
+- Historical example only. Kanai, Masahiro, et al. "Genetic analysis of quantitative traits in the Japanese population links cell types to complex human diseases." Nature genetics 50.3 (2018): 390-400.
+
+## Correction
+
+- **2026-12-21 · A41** Defined the overlap term of cross-trait LD score regression.
+- **2026-12-21 · R02** Pointed to the available munging script and listed the numbered LDSC steps.
+- **2026-12-21** Added spacing so Markdown renders the intended lists.
+- **2026-12-21** Separate public and billable resources and check local inputs and filenames.
+- **2026-12-21** Switched to the Japanese GWAS Catalog studies and updated the Miami plot, shared cache instructions and effect alleles.
+- **2026-12-21** Listed both lipid outputs and separated the Catalog estimates from the 2022 logs.
+- **2026-12-21** Moved shared study and reference download lists to the dataset page.

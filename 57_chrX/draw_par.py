@@ -18,6 +18,7 @@ def plot_xy_with_par(build="hg38", figsize=(12, 4), save_path=None):
         "hg19": {
             "PAR1": (60001, 2699520),
             "PAR2": (154931044, 155260560),
+            "Y_PAR": ((10001, 2649520), (59034050, 59363566)),
             "X_LEN": 155270560,
             "Y_LEN": 59373566,
             "X_CEN": 60000000,
@@ -26,6 +27,7 @@ def plot_xy_with_par(build="hg38", figsize=(12, 4), save_path=None):
         "hg38": {
             "PAR1": (10001, 2781479),
             "PAR2": (155701383, 156030895),
+            "Y_PAR": ((10001, 2781479), (56887903, 57217415)),
             "X_LEN": 156040895,
             "Y_LEN": 57227415,
             "X_CEN": 61000000,
@@ -63,15 +65,9 @@ def plot_xy_with_par(build="hg38", figsize=(12, 4), save_path=None):
     )
 
     # --- PAR on chrY ---
-    par1_len = par1[1] - par1[0] + 1
-    par2_len = par2[1] - par2[0] + 1
-
-    ax.broken_barh([(0, par1_len)],
-                   (y_pos["Y"] - bar_h / 2, bar_h),
-                   alpha=0.6)
-    ax.broken_barh([(Y_LEN - par2_len, par2_len)],
-                   (y_pos["Y"] - bar_h / 2, bar_h),
-                   alpha=0.6)
+    y_par = PAR[build]["Y_PAR"]
+    ax.broken_barh([(start, end - start + 1) for start, end in y_par],
+                   (y_pos["Y"] - bar_h / 2, bar_h), alpha=0.6)
 
     # --- centromeres ---
     ax.vlines(X_CEN, y_pos["X"] - bar_h / 2, y_pos["X"] + bar_h / 2,
@@ -86,27 +82,15 @@ def plot_xy_with_par(build="hg38", figsize=(12, 4), save_path=None):
     # --- dashed grey linkage lines (start & end of each PAR) ---
     link_kw = dict(color="grey", linestyle="--", linewidth=1)
 
-    # PAR1
-    ax.plot([par1[0], 0],
-            [y_pos["X"] - bar_h / 2, y_pos["Y"] + bar_h / 2],
-            **link_kw)
-    ax.plot([par1[1], par1_len],
-            [y_pos["X"] - bar_h / 2, y_pos["Y"] + bar_h / 2],
-            **link_kw)
-
-    # PAR2
-    ax.plot([par2[0], Y_LEN - par2_len],
-            [y_pos["X"] - bar_h / 2, y_pos["Y"] + bar_h / 2],
-            **link_kw)
-    ax.plot([par2[1], Y_LEN],
-            [y_pos["X"] - bar_h / 2, y_pos["Y"] + bar_h / 2],
-            **link_kw)
+    for x_interval, y_interval in zip((par1, par2), y_par):
+        for x, y in zip(x_interval, y_interval):
+            ax.plot([x, y], [y_pos["X"] - bar_h / 2, y_pos["Y"] + bar_h / 2], **link_kw)
 
     # --- axes & ticks ---
     ax.set_yticks([y_pos["X"], y_pos["Y"]])
     ax.set_yticklabels(["Chr X", "Chr Y"])
     ax.set_xlabel("Position (Mb)")
-    ax.set_title("chrX / chrY PAR regions ")
+    ax.set_title(f"Pseudoautosomal regions on X and Y ({build})")
 
     max_mb = int(np.ceil(X_LEN / 1e6))
     major = np.arange(0, max_mb + 1, 10) * 1e6
@@ -128,7 +112,7 @@ def plot_xy_with_par(build="hg38", figsize=(12, 4), save_path=None):
     plt.tight_layout()
     
     if save_path:
-        plt.savefig(save_path, dpi=150, bbox_inches='tight')
+        plt.savefig(save_path, dpi=150, bbox_inches="tight", metadata={"Correction": "2026-12-21 A62 Assembly-specific Y intervals"})
         print(f"Figure saved to {save_path}")
     else:
         plt.show()
@@ -145,3 +129,6 @@ if __name__ == "__main__":
     output_path = os.path.normpath(output_path)
     
     plot_xy_with_par(build="hg38", save_path=output_path)
+
+# Correction
+# 2026-12-21 A62 Used build-specific Y PAR coordinates in bars and connectors.

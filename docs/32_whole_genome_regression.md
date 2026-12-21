@@ -65,6 +65,7 @@ REGENIE uses a whole-genome regression approach to model polygenic effects acros
     - ... (predictors from all 500 blocks)
     
     Level 1 combines these:
+
     - For quantitative traits: $y = \alpha_1 P_{1,\lambda_1} + \alpha_2 P_{1,\lambda_2} + ... + \alpha_n P_{500,\lambda_k} + \epsilon$
     - Cross-validation selects the optimal combination and shrinkage
     - Produces final genome-wide polygenic score for each sample
@@ -78,6 +79,7 @@ REGENIE uses a whole-genome regression approach to model polygenic effects acros
     - Exclude all variants from chromosome 1 when building the polygenic score
     
     When testing variants on chromosome 2:
+
     - Use predictions built from chromosomes 1, 3, 4, ..., 22
     - Exclude all variants from chromosome 2
     
@@ -98,8 +100,8 @@ Both Linear Mixed Models (LMM) and Whole Genome Regression (WGR) are methods des
 
 | Aspect | Linear Mixed Models (LMM) | Whole Genome Regression (WGR) |
 |--------|---------------------------|------------------------------|
-| **Model formulation** | $y = X\beta + Wu + e$ where $u \sim N(0, \sigma^2_g I)$<br>$Var(y) = A\sigma^2_g + I\sigma^2_e$ where $A = WW'/N$ (GRM) | $y = X\beta + W\beta + e$ with L2 penalty<br>Directly estimates polygenic effects via ridge regression |
-| **Genetic Relatedness Matrix (GRM)** | **Required**: Must compute and store $N \times N$ GRM matrix | **Not required**: Bypasses GRM by directly estimating polygenic effects |
+| **Model formulation** | For $M$ standardized markers, $y=X\alpha+Wu+e$, $u\sim N(0,I_M\sigma_g^2/M)$ and $A=WW^\top/M$. Thus $\mathrm{Var}(y)=A\sigma_g^2+I_n\sigma_e^2$ with independent errors. | $X\alpha$ represents fixed covariates and $Wb$ represents penalized marker predictions in a ridge model. |
+| **GRM** | Covariance can be modeled explicitly or through matrix products. | Ridge prediction can avoid storing a dense GRM. |
 | **Handling relatedness** | Explicitly models genetic relationships via GRM | Implicitly accounts for relatedness through polygenic predictions |
     
     Reference: https://rgcgithub.github.io/regenie/faq/
@@ -136,10 +138,12 @@ The "stacked" regression approach refers to the two-level (Level 0 and Level 1) 
     ```
     
     This two-stage approach is computationally efficient because:
+
     - Level 0: Each block is processed independently (can be parallelized)
     - Level 1: Only combines ~500-5000 predictors (one per block × shrinkage parameter) instead of 500,000 SNPs directly
 
 This stacking approach allows REGENIE to:
+
 - Capture both local (within-block) and global (across-block) polygenic effects
 - Handle the high-dimensional nature of genome-wide data efficiently
 - Reduce computational burden compared to fitting a single genome-wide model with all variants
@@ -162,6 +166,7 @@ In REGENIE Step 2, Firth correction can be applied using the `--firth` flag:
 
 !!! info "When to use Firth correction?"
     Firth correction is particularly important for:
+
     - Binary traits with highly unbalanced case-control ratios (e.g., 1:10 or more extreme)
     - Rare variants (MAF < 0.01) where standard logistic regression may fail
     - Small sample sizes where maximum likelihood estimates may be biased
@@ -186,22 +191,22 @@ Please check [here](https://rgcgithub.github.io/regenie/install/)
 ### Step1
 
 In Step 1, REGENIE fits a whole-genome regression model to capture polygenic background effects. This step:
+
 - Uses a subset of variants (typically LD-pruned variants) to reduce computational burden
 - Creates LOCO (Leave-One-Chromosome-Out) predictions for each chromosome
 - Generates prediction files that will be used in Step 2 to adjust for polygenic effects
 
 !!! example "Sample codes for running step 1"
     ```
-    plinkFile=../01_Dataset/1KG.EAS.auto.snp.norm.nodup.split.rare002.common015.missing
+    plinkFile=../04_Data_QC/sample_data.clean
     phenoFile=../01_Dataset/1kgeas_binary_regenie.txt
-    covarFile=../05_PCA/plink_results_projected.sscore
+    covarFile=./regenie_covariates.txt
+    sed '1s/^#FID/FID/' ../05_PCA/plink_results_projected.sscore > "$covarFile"
     covarList="PC1_AVG,PC2_AVG,PC3_AVG,PC4_AVG,PC5_AVG,PC6_AVG,PC7_AVG,PC8_AVG,PC9_AVG,PC10_AVG"
     extract=../05_PCA/plink_results.prune.in
-    
-    # revise the header of covariate file
-    sed -i 's/#FID/FID/' ../05_PCA/plink_results_projected.sscore
-    mkdir tmpdir
-    
+
+    mkdir -p tmpdir
+
     regenie \
       --step 1 \
       --bed ${plinkFile} \
@@ -223,6 +228,7 @@ In Step 1, REGENIE fits a whole-genome regression model to capture polygenic bac
 ### Step2
 
 In Step 2, REGENIE performs single-variant association tests while adjusting for polygenic background using the predictions from Step 1. This step:
+
 - Tests each variant across the genome for association with the phenotype
 - Uses LOCO predictions to avoid overfitting (when testing variants on chromosome X, predictions exclude chromosome X)
 - For binary traits, can apply Firth correction for rare variants or unbalanced case-control ratios
@@ -232,23 +238,26 @@ In Step 2, REGENIE performs single-variant association tests while adjusting for
     - `--pred`: Points to the prediction file list generated in Step 1 (e.g., `*_pred.list`)
     - `--firth --approx --pThresh 0.01`: Applies Firth correction to variants with p < 0.01
     - `--bsize 400`: Block size for processing (can be different from Step 1)
-    - `--ref-first`: Uses the first allele in the genotype file as the reference allele
+    - For this BED, BIM A2 agrees with the reference allele encoded in each ID. Leave `--ref-first` off. The original panel has two missing A1 values (`8:20484552:T:C` and `14:41619208:A:G`). The Step 2 script excludes rows with missing alleles, logs their IDs to `step2_missing_alleles.txt` and leaves the input BIM intact. Check the reference against the build FASTA before applying this convention to other data.
 
 !!! example "Sample codes for running step 2"
     ```
     plinkFile=../01_Dataset/1KG.EAS.auto.snp.norm.nodup.split.rare002.common015.missing
     phenoFile=../01_Dataset/1kgeas_binary_regenie.txt
-    covarFile=../05_PCA/plink_results_projected.sscore
+    covarFile=./regenie_covariates.txt
+    sed '1s/^#FID/FID/' ../05_PCA/plink_results_projected.sscore > "$covarFile"
     covarList="PC1_AVG,PC2_AVG,PC3_AVG,PC4_AVG,PC5_AVG,PC6_AVG,PC7_AVG,PC8_AVG,PC9_AVG,PC10_AVG"
-    extract=../05_PCA/plink_results.prune.in
-    
-    sed -i 's/#FID/FID/' ../05_PCA/plink_results_projected.sscore
-    mkdir tmpdir
-    
+    awk '$5 == "." || $6 == "." || $5 == "0" || $6 == "0" {print $2}' \
+      "${plinkFile}.bim" > step2_missing_alleles.txt
+    exclude=()
+    if [[ -s step2_missing_alleles.txt ]]; then
+      exclude=(--exclude step2_missing_alleles.txt)
+    fi
+
     regenie \
+      "${exclude[@]}" \
       --step 2 \
       --bed ${plinkFile} \
-      --ref-first \
       --phenoFile ${phenoFile} \
       --covarFile ${covarFile} \
       --covarColList ${covarList} \
@@ -256,7 +265,7 @@ In Step 2, REGENIE performs single-variant association tests while adjusting for
       --bsize 400 \
       --firth --approx --pThresh 0.01 \
       --pred 1kg_eas_step1_BT_pred.list \
-      --out 1kg_eas_step1_BT
+      --out 1kg_eas_step2_BT
     ```
 
 
@@ -268,8 +277,8 @@ After running REGENIE Step 2, you will obtain summary statistics files (typicall
     - `CHROM`: Chromosome
     - `GENPOS`: Genomic position
     - `ID`: Variant ID
-    - `A1`: Effect allele
-    - `A2`: Reference allele
+    - `ALLELE0` is the reference allele.
+    - `ALLELE1` is the tested allele. Check against BIM and the reference FASTA before interpreting signs.
     - `A1FREQ`: Effect allele frequency
     - `N`: Sample size
     - `TEST`: Test type (e.g., ADD for additive model)
@@ -277,7 +286,7 @@ After running REGENIE Step 2, you will obtain summary statistics files (typicall
     - `SE`: Standard error
     - `CHISQ`: Chi-square test statistic
     - `LOG10P`: -log10(p-value)
-    - `P`: P-value
+    - Recover a P value when needed with $10^{-\mathrm{LOG10P}}$. Keep the log scale for extreme values. The notebook uses $5×10^{-8}$ for lead selection. The Firth trigger of 0.01 controls fitting.
     - Additional columns for Firth correction if used (e.g., `EXTRA`)
 
 ---
@@ -295,6 +304,7 @@ Beyond single-variant association testing, REGENIE supports several advanced ana
 REGENIE can perform gene/region-based association tests that aggregate information across multiple variants within a gene or genomic region. This is particularly useful for detecting associations with rare variants that may have weak individual effects but collectively contribute to disease risk.
 
 **Available tests:**
+
 - **Burden tests**: Aggregate variants into a single burden score (e.g., count of rare alleles)
 - **SKAT/SKATO**: Sequence Kernel Association Test (SKAT) and its optimal version (SKATO) that combines burden and variance-component tests
 - **ACATV/ACATO**: Aggregated Cauchy Association Test for variants (ACATV) and optimal version (ACATO)
@@ -302,6 +312,7 @@ REGENIE can perform gene/region-based association tests that aggregate informati
 
 !!! info "Gene-based testing workflow"
     Gene-based tests in REGENIE require:
+
     1. Annotation files defining gene boundaries and variant annotations
     2. Mask definitions specifying which variants to include (e.g., by functional annotation, MAF threshold)
     3. Running Step 2 with `--anno-file`, `--set-list`, and test-specific options (e.g., `--burden`, `--skat`, `--acat`)
@@ -338,6 +349,7 @@ REGENIE supports testing for gene-environment (G×E) and gene-gene (G×G) intera
 ### Conditional analyses
 
 Starting from REGENIE v3.0, you can perform conditional analyses by specifying variants to include as covariates. This is useful for:
+
 - Identifying independent signals at a locus
 - Fine-mapping by conditioning on known associations
 - Testing for secondary signals after accounting for the primary association
@@ -353,20 +365,21 @@ Starting from REGENIE v3.0, you can perform conditional analyses by specifying v
 ### Survival/time-to-event analyses
 
 Starting from REGENIE v4.0, survival analysis for time-to-event data is supported using Cox proportional hazards models. This is useful for:
+
 - Disease onset time
 - Time to treatment response
 - Other time-to-event phenotypes
 
 !!! example "Survival analysis example"
     ```bash
-    regenie \
-      --step 2 \
-      --bed ${plinkFile} \
-      --t2e \
-      --phenoColList Time \
-      --eventColList Event \
-      --pred step1_pred.list \
-      --out survival_results
+    # Use matching time and event columns in both steps.
+    regenie --step 1 --bed "$plinkFile" --phenoFile survival.txt \
+      --t2e --phenoColList Time --eventColList Event \
+      --covarFile "$covarFile" --bsize 1000 --out survival_step1
+    regenie --step 2 --bed "$plinkFile" --phenoFile survival.txt \
+      --t2e --phenoColList Time --eventColList Event \
+      --covarFile "$covarFile" --bsize 400 \
+      --pred survival_step1_pred.list --out survival_results
     ```
     
     The phenotype file should contain time-to-event and event indicator columns (0=no event, 1=event, NA=missing).
@@ -387,3 +400,11 @@ REGENIE, whole-genome regression, polygenic background, ridge regression, stacke
 ## References
 - Mbatchou, J., Barnard, L., Backman, J., Marcketta, A., Kosmicki, J. A., Ziyatdinov, A., ... & Marchini, J. (2021). Computationally efficient whole-genome regression for quantitative and binary traits. Nature genetics, 53(7), 1097-1103.
 
+## Correction
+
+- **2026-12-21 · A29** Kept BIM A2 as reference and isolated the covariate copy.
+- **2026-12-21 · A30** Scaled marker variance by marker count and separated fixed effects.
+- **2026-12-21 · A52** Documented native REGENIE fields and both survival steps.
+- **2026-12-21 · A68** Separated Step 2 output and genome-wide significance from fit triggers.
+- **2026-12-21 · A29** Recorded the two missing A1 values in the original panel.
+- **2026-12-21** Added spacing so Markdown renders the intended lists.

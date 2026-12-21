@@ -34,13 +34,11 @@ $$
 
 ### Hazard
 
-Hazard function $h(t)$: the event rate at time $t$ conditional on survival until time $t$ (namely, $T≥t$)
+For discrete time the conditional interval risk is $q_t=\Pr(t\le T<t+1\mid T\ge t)$. It is a probability. For continuous event time the hazard is a rate per unit time,
 
-$$
-h(t) = Pr(t<=T<t+1 | T>=t )
-$$
+$$h(t)=\lim_{\Delta t\downarrow0}\frac{\Pr(t\le T<t+\Delta t\mid T\ge t)}{\Delta t}.$$
 
-*T* is a discrete random variable indicating the time of occurrence of the event.
+For a continuous hazard the unit-interval risk is $1-\exp[-\int_t^{t+1}h(u)\,du]$.
 
 ---
 
@@ -78,7 +76,7 @@ $$
 OR = {{Odds_{Intervention}}\over{Odds_{control}}}={{IE/IN}\over{CE/CN}} = {{IE * CN}\over{CE * IN}}
 $$
 
-When the event occurs in less than 10% of the unexposed population, the OR provides a reasonable approximation of the RR.
+With risks $p_1,p_0$ over the same period, $OR=RR(1-p_0)/(1-p_1)$. The rare-outcome approximation requires small risks in both groups. For $p_0=0.05$ and $p_1=0.30$, RR is 6 and OR is about 8.14. Case-control sampling fractions do not estimate population risks directly.
 
 ---
 
@@ -87,11 +85,16 @@ When the event occurs in less than 10% of the unexposed population, the OR provi
 Hazard ratios (relative hazard) are usually estimated from Cox proportional hazards model:
 
 $$
-h_i(t) = h_0(t) \times e^{\beta_0 + \beta_1X_{i1} + ... + \beta_nX_{in} } = h_0(t) \times e^{X_i\beta }
+h_i(t)=h_0(t)\exp(X_i\beta)
 $$
 
-HR: the ratio of the hazard rates corresponding to the conditions characterised by two distinct levels of a treatment variable of interest.
+The baseline hazard absorbs the intercept. Under proportional hazards the conditional ratio is constant over time for fixed covariate profiles. It is distinct from a cumulative risk ratio.
 
 $$
 HR = {{h(t | X_i)}\over{h(t|X_j)}} = {{h_0(t) \times e^{X_i\beta }}\over{h_0(t) \times e^{X_j\beta }}} = e^{(X_i-X_j)\beta}
 $$
+
+## Correction
+
+- **2026-12-21 · A35** Derived the OR to RR conversion from both group risks.
+- **2026-12-21 · A60** Related discrete interval risks to continuous hazards.

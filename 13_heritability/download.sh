@@ -1,2 +1,6 @@
 #!/bin/bash
-wget -O BBJ_RA.txt.gz http://jenger.riken.jp/2/
+set -euo pipefail
+cd "$(dirname "$0")"
+"${PREP_PYTHON:-python3}" ../scripts/prepare_data.py ra "$@"
+
+# Correction 2026-12-21 Validate local inputs first and support --offline.

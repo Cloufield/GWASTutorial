@@ -1,2 +1,5 @@
 # Pin for reproducible GitHub Pages builds (match locally: pip install -r requirements-docs.txt)
 zensical==0.0.31
+PyYAML>=6,<7
+
+# Correction 2026-12-21 Include the metadata parser used by the export and lint scripts.

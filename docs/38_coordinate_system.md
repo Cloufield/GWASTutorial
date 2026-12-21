@@ -105,6 +105,7 @@ Common formats:
     | **1-indexed** | start: 12, end: 18 | start: 12, end: 17 |
 
     For example, a 6-base feature starting at the 12th nucleotide:
+
     - **0-indexed, half-open**: `[11, 17)` → length = 17 - 11 = 6
     - **0-indexed, fully-closed**: `[11, 16]` → length = 16 - 11 + 1 = 6
     - **1-indexed, half-open**: `[12, 18)` → length = 18 - 12 = 6
@@ -252,3 +253,7 @@ Notes:
 - [Biostars: Understanding 0-based vs 1-based coordinates](https://www.biostars.org/p/84686/) - Community discussion on coordinate systems
 - [UCSC Genome Browser Blog: Coordinate Counting Systems](https://genome-blog.gi.ucsc.edu/blog/2016/12/12/the-ucsc-genome-browser-coordinate-counting-systems/) - Explanation of UCSC's coordinate counting systems
 - [Plastid Documentation: Coordinate Systems](https://plastid.readthedocs.io/en/latest/concepts/coordinates.html) - Comprehensive guide to coordinate systems used in genomics
+
+## Correction
+
+- **2026-12-21** Added spacing so Markdown renders the intended lists.

@@ -3,14 +3,20 @@
   "title": "SMR - Summary-data-based Mendelian Randomization",
   "type": "hands_on",
   "source_readme": "45_functional_interpretation/SMR.md",
-  "primary_script": null,
+  "primary_script": "run_smr.sh",
   "prerequisites": [
+    "01_Dataset",
     "06_Association_tests",
     "08_LDSC"
   ],
-  "produces": [],
+  "produces": [
+    "t2d_bbj.ma",
+    "t2d_smr_mqtl.smr",
+    "t2d_smr_mqtl.filtered.smr"
+  ],
   "tools": [
-    "smr"
+    "smr",
+    "python"
   ],
   "concepts": [
     "summary-data-based Mendelian randomization",
@@ -28,6 +34,26 @@
       "id": "tool_smr",
       "kind": "Tool",
       "label": "smr"
+    },
+    {
+      "id": "tool_python",
+      "kind": "Tool",
+      "label": "python"
+    },
+    {
+      "id": "out_t2d_bbj_ma",
+      "kind": "Output",
+      "label": "t2d_bbj.ma"
+    },
+    {
+      "id": "out_t2d_smr_mqtl_smr",
+      "kind": "Output",
+      "label": "t2d_smr_mqtl.smr"
+    },
+    {
+      "id": "out_t2d_smr_mqtl_filtered_smr",
+      "kind": "Output",
+      "label": "t2d_smr_mqtl.filtered.smr"
     },
     {
       "id": "concept_summary_data_based_mendelian_randomization",
@@ -118,6 +144,11 @@
   "edges": [
     {
       "from": "45_SMR",
+      "to": "01_Dataset",
+      "type": "requires"
+    },
+    {
+      "from": "45_SMR",
       "to": "06_Association_tests",
       "type": "requires"
     },
@@ -130,6 +161,26 @@
       "from": "45_SMR",
       "to": "tool_smr",
       "type": "uses_tool"
+    },
+    {
+      "from": "45_SMR",
+      "to": "tool_python",
+      "type": "uses_tool"
+    },
+    {
+      "from": "45_SMR",
+      "to": "out_t2d_bbj_ma",
+      "type": "produces"
+    },
+    {
+      "from": "45_SMR",
+      "to": "out_t2d_smr_mqtl_smr",
+      "type": "produces"
+    },
+    {
+      "from": "45_SMR",
+      "to": "out_t2d_smr_mqtl_filtered_smr",
+      "type": "produces"
     },
     {
       "from": "45_SMR",

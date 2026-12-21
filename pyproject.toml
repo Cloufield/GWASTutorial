@@ -6,12 +6,16 @@ build-backend = "setuptools.build_meta"
 name = "gwastutorial"
 version = "0.0.0"
 description = "GWAS tutorial documentation tooling"
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 dependencies = [
-  "mkdocs>=1.5",
-  "mkdocs-material>=9.0",
-  "mkdocs-jupyter>=0.24",
-  "pymdown-extensions>=10.0",
-  "nbformat>=5.7",
-  "nbconvert>=7.0",
+  "zensical==0.0.31",
+  "PyYAML>=6,<7",
 ]
+
+[project.optional-dependencies]
+notebooks = ["nbformat>=5.7", "nbconvert>=7.0"]
+
+[tool.setuptools]
+packages = []
+
+# Correction 2026-12-21 Match CI and keep notebook conversion optional.

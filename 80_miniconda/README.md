@@ -1,38 +1,34 @@
-# Anaconda
+# Miniconda
 
-Conda is an open-source package and environment management system. 
+Conda is an open-source package and environment management system.
 
 It is a very handy tool when you need to manage python packages.
 
 # Download
 
 !!! warning
-    The comprehensive revision of Anaconda's terms of service at the end of March 2024 limits free usage in educational institutions with more than 200 users to curriculum-based courses. Please check the [terms of service](https://legal.anaconda.com/policies/en?name=terms-of-service#anaconda-terms-of-service) and [FAQ](https://www.anaconda.com/pricing/terms-of-service-faqs). However, using Miniconda and packages from conda-forge channel is still free, which will be used in this tutorial.
+    Conda manages packages and environments. Miniconda and Anaconda Distribution are different installers. Packages, channels and repository services can have different terms. Check the [current terms](https://www.anaconda.com/legal/terms/terms-of-service) and your institution’s agreements for the intended use.
 
 Follow the instructions on:
 https://docs.anaconda.com/miniconda/install/#quick-command-line-install
 
-For example, download the latest linux version:
+For example, on Linux x86-64, choose a new installation prefix and download the installer.
 
 ```
-# make a directory and download the miniconda installer
-mkdir -p ~/miniconda3
-wget https://repo.anaconda.com/miniconda/Miniconda3-latest-Linux-x86_64.sh -O ~/miniconda3/miniconda.sh
+# Download the installer separately from the installation directory
+wget https://repo.anaconda.com/miniconda/Miniconda3-latest-Linux-x86_64.sh -O ~/miniconda.sh
 ```
 
 # Install
-```
-# give it permission to execute
-chmod +x ~/miniconda3/miniconda.sh
 
-# install
-bash ~/miniconda3/miniconda.sh -b -u -p ~/miniconda3
+Verify the installer checksum against the publisher's release before running it. This example assumes a fresh Linux x86-64 installation and Bash. The batch installer does not initialize the shell.
 
-# remove the installer if miniconda is installed successfully
-rm ~/miniconda3/miniconda.sh
-
-# initialize conda
-conda init --all
+```bash
+bash ~/miniconda.sh -b -p ~/miniconda3
+source ~/miniconda3/etc/profile.d/conda.sh
+conda activate base
+# Optional for future Bash sessions
+conda init bash
 ```
 
 
@@ -42,42 +38,64 @@ If everything goes well, then you can see the `(base)` before the prompt, which 
 (base) [heyunye@gc019 ~]$
 ```
 
-# Set channels
+# Select a channel for a new environment
 
-create/revise the file `~/.condarc`
-
+```bash
+conda create --override-channels -c conda-forge -n gwas python notebook jupyterlab ipykernel
+conda activate gwas
 ```
-channels:
-  - conda-forge
-```
-
-and then run `conda update --all`
 
 # Conda User guide
 
 For how to use conda, please check :
 https://docs.conda.io/projects/conda/en/latest/user-guide/getting-started.html
 
-Examples:
-```
-# install a specific version of python package
-conda install pandas==1.5.2
+## First GWAS
 
+With Conda and Git installed, [clone the tutorial](../83_git_and_github/#clone-a-repository) if needed. Open the `GWASTutorial` directory that contains `environment.yml`. This is the repository root.
+
+The core environment includes PLINK 1.9 and PLINK 2. Check package availability for your operating system and CPU. If a binary is unavailable, use a supported Linux environment or install the corresponding binary separately.
+
+```bash
+conda env create --file environment.yml
+conda activate gwas-core
+plink --version
+plink2 --version
+```
+
+Keep `gwas-core` active for [sample data](../01_Dataset/#download), QC, PCA and association testing. In a new shell, run `conda activate gwas-core` again. Use `conda deactivate` when you finish.
+
+## Optional environments
+
+Create only the optional environments you need. The R environment covers SuSiE. Install TwoSampleMR separately as described in the MR chapter. The PRS notebook uses a Python 3.10 kernel.
+
+```bash
+conda env create --file environments/prs.yml
+conda env create --file environments/r.yml
+```
+
+Other examples for a separate practice environment
+
+```bash
 #create a new python 3.9 virtual environment with the name "mypython39"
 conda create -n mypython39 python=3.9
 
-#use environment.yml to create a virtual environment
-conda env create --file environment.yml
-
-# activate a virtual environment called ldsc
-conda activate ldsc
+# activate the practice environment
+conda activate mypython39
+conda install pandas==1.5.2
 
 # change back to base environment
 conda deactivate
 
-# list all packages in your current environment 
+# list all packages in your current environment
 conda list
 
-# list all your current environments 
+# list all your current environments
 conda env list
 ```
+
+## Correction
+
+- **2026-12-21 · A64** Separated installers, repository terms and kernel installation.
+- **2026-12-21** Linked creation and activation commands to the supplied environment files.
+- **2026-12-21** Kept the core environment active during the first GWAS and separated optional environments.

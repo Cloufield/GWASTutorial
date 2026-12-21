@@ -9,6 +9,7 @@ $$
 $$
 
 where:
+
 - $T$: statistic used to estimate $\theta$
 - $E(T)$: expected value of $T$
 
@@ -40,7 +41,7 @@ Confounding occurs when an exposure and outcome share a **common cause**, creati
 
 - **Population structure**: Systematic differences in allele frequencies across subpopulations that can induce spurious genotype–phenotype associations.
 
-- **Cryptic relatedness**: Unrecognized familial relationships among participants that violate independence assumptions and bias effect estimates.
+- **Cryptic relatedness** can correlate residuals and invalidate conventional standard errors. Coefficient bias also requires a mechanism such as confounding by shared environment correlated with genotype.
 
 - **Assortative mating**: Non-random mating based on phenotypes (or correlated traits, such as education or socioeconomic status) can induce correlations between genotypes and shared family environments. This creates **family-level (dynastic) confounding**, leading to biased genotype–phenotype associations, inflated heritability estimates, and distorted genetic correlations.
 
@@ -86,6 +87,7 @@ In other words, **conditioning on a collider can induce a spurious association**
 Participation (ascertainment) bias is a form of **selection bias** in which inclusion in the study depends on traits that are genetically correlated with the outcome.
 
 In biobank-scale GWAS, this can:
+
 - Distort SNP–trait associations
 - Bias heritability estimates
 - Affect downstream analyses such as PRS and Mendelian randomization
@@ -104,6 +106,7 @@ These biases arise **after data collection**, due to modeling assumptions or sta
 Model misspecification bias occurs when the assumed statistical model does not match the true data-generating process.
 
 Examples in GWAS include:
+
 - Ignoring non-additive genetic effects (dominance, epistasis)
 - Using linear models for binary traits without appropriate correction
 - Incorrect variance assumptions in mixed models
@@ -116,6 +119,7 @@ Examples in GWAS include:
 Winner’s curse refers to the **upward bias in estimated effect sizes** for variants that pass a significance threshold.
 
 In GWAS, this occurs because:
+
 - Only variants with large observed effects are selected
 - Effect sizes are conditional on extreme sampling variation
 
@@ -126,3 +130,8 @@ In GWAS, this occurs because:
 - Holmberg, M. J., & Andersen, L. W. (2022). *Collider bias*. JAMA, 327(13), 1282–1283.
 - Schoeler, T., Speed, D., Porcu, E., Pirastu, N., Pingault, J. B., & Kutalik, Z. (2023). *Participation bias in the UK Biobank distorts genetic associations and downstream analyses*. Nature Human Behaviour, 7(7), 1216–1227.
 - Griffith, G. J., Morris, T. T., Tudball, M. J., Herbert, A., Mancano, G., Pike, L., et al. (2020). *Collider bias undermines our understanding of COVID-19 disease risk and severity*. Nature Communications, 11(1), 5749.
+
+## Correction
+
+- **2026-12-21 · A49** Separated residual dependence from confounding.
+- **2026-12-21** Added spacing so Markdown renders the intended lists.

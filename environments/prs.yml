@@ -1,0 +1,15 @@
+name: gwas-prs
+channels:
+  - conda-forge
+  - nodefaults
+dependencies:
+  - python=3.10
+  - pip
+  - ipykernel
+  - numpy=1.26.4
+  - pandas=2.3.3
+  - pip:
+      - scipy==1.15.3
+      - prslink==0.0.1
+
+# Correction 2026-12-21 Isolate the PRSlink notebook environment.

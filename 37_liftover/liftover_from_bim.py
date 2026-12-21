@@ -10,10 +10,10 @@ import gzip
 from collections import defaultdict
 
 # Paths
-LIFTOVER_BIN = "/home/yunye/tools/bin/liftOver"
-CHAIN_FILE = "/home/yunye/.liftover/hg19ToHg38.over.chain.gz"
-OUTPUT_DIR = "/home/yunye/work/github/GWASTutorial/37_liftover"
-BIM_FILE = "/home/yunye/work/github/GWASTutorial/01_Dataset/1KG.EAS.auto.snp.norm.nodup.split.rare002.common015.missing.bim"
+LIFTOVER_BIN = os.environ.get("LIFTOVER_BIN", "liftOver")
+CHAIN_FILE = os.path.expanduser(os.environ.get("CHAIN_FILE", "~/.liftover/hg19ToHg38.over.chain.gz"))
+OUTPUT_DIR = os.path.dirname(os.path.abspath(__file__))
+BIM_FILE = os.path.join(OUTPUT_DIR, "..", "01_Dataset", "1KG.EAS.auto.snp.norm.nodup.split.rare002.common015.missing.bim")
 
 # Centromere positions for chr1 (hg19)
 CENTROMERE_START = 121535434
@@ -151,7 +151,6 @@ def parse_chain_file(chain_file):
                         'id': parts[12],
                         'header': line
                     }
-                    # Note: Some chains may have swapped tName/qName, we'll handle both cases
             elif current_chain and line:
                 # Parse alignment data lines: size dt dq (or just size for last line)
                 parts = line.split()
@@ -176,32 +175,17 @@ def parse_chain_file(chain_file):
 
 
 def find_chains_for_position(chains, chr_name, pos, is_hg19=True):
-    """Find chain records that cover a given position.
-    
-    Args:
-        chains: List of chain records
-        chr_name: Chromosome name (e.g., 'chr1')
-        pos: Position (1-based)
-        is_hg19: If True, search in query (hg19) coordinates; if False, search in target (hg38)
-    
-    Returns:
-        List of matching chain records
-    """
+    """Find header spans in forward coordinates. A span can contain gaps."""
+    side = 't' if is_hg19 else 'q'
     matches = []
-    pos_0based = pos - 1  # Convert to 0-based for chain file coordinates
-    
     for chain in chains:
-        if is_hg19:
-            # Check if position is in query (hg19) range
-            if chain['qName'] == chr_name:
-                if chain['qStart'] <= pos_0based < chain['qEnd']:
-                    matches.append(chain)
-        else:
-            # Check if position is in target (hg38) range
-            if chain['tName'] == chr_name:
-                if chain['tStart'] <= pos_0based < chain['tEnd']:
-                    matches.append(chain)
-    
+        if chain[side + 'Name'] != chr_name:
+            continue
+        offset = pos - 1
+        if chain[side + 'Strand'] == '-':
+            offset = chain[side + 'Size'] - 1 - offset
+        if chain[side + 'Start'] <= offset < chain[side + 'End']:
+            matches.append(chain)
     return matches
 
 
@@ -224,54 +208,22 @@ def map_position_through_chain(chain, hg19_pos_0based):
     Returns:
         hg38 position (0-based) or None if position doesn't map through this chain
     """
-    # Check if position is within chain source (hg19) range
-    if hg19_pos_0based < chain['tStart'] or hg19_pos_0based >= chain['tEnd']:
+    # In hg19ToHg38, UCSC t is hg19 (+) and q is hg38 (+ or -).
+    if chain['tStrand'] != '+':
+        raise ValueError("Expected a forward UCSC t strand")
+    if not chain['tStart'] <= hg19_pos_0based < chain['tEnd']:
         return None
-    
-    # Handle reverse strand for source (hg19)
-    if chain['tStrand'] == '-':
-        hg19_pos_forward = chain['tSize'] - hg19_pos_0based
-    else:
-        hg19_pos_forward = hg19_pos_0based
-    
-    # Walk through alignment blocks
-    # Start positions in forward strand coordinates
-    hg38_pos = chain['qStart']
-    hg19_pos = chain['tStart']
-    
-    blocks = chain.get('blocks', [])
-    if not blocks:
-        # No blocks - use simple linear mapping
-        offset = hg19_pos_forward - chain['tStart']
-        hg38_mapped = chain['qStart'] + offset
-        # Handle reverse strand for target (hg38)
-        if chain['qStrand'] == '-':
-            hg38_mapped = chain['qSize'] - hg38_mapped
-        return hg38_mapped
-    
-    # Traverse blocks to find which block contains the position
-    for i, block in enumerate(blocks):
+
+    t, q = chain['tStart'], chain['qStart']
+    for block in chain.get('blocks', []):
         size = block['size']
-        dt = block.get('dt', 0)  # gap in target (hg38)
-        dq = block.get('dq', 0)  # gap in source (hg19)
-        
-        # Check if position is in this aligned block
-        if hg19_pos <= hg19_pos_forward < hg19_pos + size:
-            # Position is in this aligned block
-            offset = hg19_pos_forward - hg19_pos
-            hg38_mapped = hg38_pos + offset
-            
-            # Handle reverse strand for target (hg38)
-            if chain['qStrand'] == '-':
-                hg38_mapped = chain['qSize'] - hg38_mapped
-            
-            return hg38_mapped
-        
-        # Move to next block
-        hg38_pos += size + dt
-        hg19_pos += size + dq
-    
-    # Position not found in any block (shouldn't happen if in range)
+        if t <= hg19_pos_0based < t + size:
+            pos = q + (hg19_pos_0based - t)
+            return chain['qSize'] - 1 - pos if chain['qStrand'] == '-' else pos
+        t += size + block.get('dt', 0)
+        q += size + block.get('dq', 0)
+
+    # A chain header alone cannot establish base-level alignment.
     return None
 
 
@@ -297,7 +249,7 @@ def find_chains_for_mapping(chains, hg19_chr, hg19_pos, hg38_chr=None, hg38_pos=
         # If no hg38 position provided, just find chains covering hg19 position
         for chain in chains:
             if chain['tName'] == hg19_chr:
-                if chain['tStart'] <= hg19_pos_0based < chain['tEnd']:
+                if map_position_through_chain(chain, hg19_pos_0based) is not None:
                     matches.append(chain)
         return matches
     
@@ -320,10 +272,8 @@ def find_chains_for_mapping(chains, hg19_chr, hg19_pos, hg38_chr=None, hg38_pos=
         mapped_hg38_pos_1based = mapped_hg38_pos + 1
         
         # Verify it maps to the correct hg38 chromosome and position
-        if chain['qName'] == hg38_chr:
-            # Allow small tolerance (within 1bp) due to rounding
-            if abs(mapped_hg38_pos_1based - hg38_pos) <= 1:
-                matches.append(chain)
+        if chain['qName'] == hg38_chr and mapped_hg38_pos_1based == hg38_pos:
+            matches.append(chain)
     
     return matches
 
@@ -343,6 +293,7 @@ def find_chains_for_failed_position(chains, hg19_chr, hg19_pos):
         that ends before this position, and chain_after is the first chain that
         starts after this position. Either can be None.
     """
+    # Flanking headers alone say nothing about overlapping chains or internal blocks.
     hg19_pos_0based = hg19_pos - 1
     chain_before = None
     chain_after = None
@@ -400,6 +351,8 @@ def analyze_results(input_bed, output_bed, unmapped_bed, snp_info, chains=None):
     
     # Create reverse lookup: snp_id -> hg19_key (for fast matching)
     snp_to_position = {snp_id: pos for pos, snp_id in position_to_snp.items()}
+    if len(snp_to_position) != len(input_positions_list):
+        raise ValueError("This coordinate example requires unique input positions and marker IDs")
     
     # Read successful mappings
     successful = {}  # hg19_key -> list of hg38_pos
@@ -423,9 +376,9 @@ def analyze_results(input_bed, output_bed, unmapped_bed, snp_info, chains=None):
                     # Fast lookup using dictionary
                     hg19_key = snp_to_position.get(snp_id)
                 
-                # Fallback: match by order if no ID match
-                if hg19_key is None and idx < len(input_positions_list):
-                    hg19_key = input_positions_list[idx]
+                # Output order can change after liftover. Require a stable marker ID.
+                if hg19_key is None:
+                    raise ValueError("Supply unique matching marker IDs in BED column 4")
                 
                 if hg19_key:
                     if hg19_key not in successful:
@@ -446,27 +399,21 @@ def analyze_results(input_bed, output_bed, unmapped_bed, snp_info, chains=None):
     failed = []
     failed_positions_set = set()
     
-    with open(unmapped_bed, 'r') as f:
-        current_hg19 = None
-        current_snp_id = None
-        for line in f:
-            if line.startswith('#Deleted in new'):
-                if current_hg19:
-                    failed.append(('deleted', current_hg19))
-                    failed_positions_set.add(current_hg19)
-            elif line.startswith('#Partially deleted'):
-                if current_hg19:
-                    failed.append(('partially_deleted', current_hg19))
-                    failed_positions_set.add(current_hg19)
-            else:
-                parts = line.strip().split('\t')
-                if len(parts) >= 3:
-                    chr_name = parts[0]
-                    start = int(parts[1]) + 1
-                    current_hg19 = (chr_name, start)
-                    # Get ID if available
-                    if len(parts) >= 4:
-                        current_snp_id = parts[3]
+    with open(unmapped_bed) as stream:
+        reason = "unknown"
+        for line in stream:
+            if not line.strip():
+                continue
+            if line.startswith("#"):
+                reason = line[1:].strip().lower().replace(" ", "_") or "unknown"
+                continue
+            chrom, start, end, *_ = line.split()
+            position = (chrom, int(start) + 1)
+            if len(line.split()) >= 4 and snp_to_position.get(line.split()[3]) != position:
+                raise ValueError("Unmapped BED marker ID does not match input")
+            failed.append((reason, position))
+            failed_positions_set.add(position)
+            reason = "unknown"
     
     # Also check for positions that are in input but not in successful (they failed)
     for i, hg19_key in enumerate(input_positions_list):
@@ -540,9 +487,9 @@ def write_report(results, report_file):
         f.write(f"Total positions tested: {results['total']:,}\n")
         f.write(f"Successful: {results['successful']:,} ({100*results['successful']/results['total']:.1f}%)\n")
         f.write(f"Failed: {results['failed']:,} ({100*results['failed']/results['total']:.1f}%)\n\n")
-        
+        f.write("Region labels are descriptive. Inspect all overlapping alignment blocks and the raw unmapped reasons before inferring a cause.\n\n")
         # Issue #2: Centromere failures
-        f.write("\nISSUE #2: Centromere and gap redefinition in hg38\n")
+        f.write("\nISSUE #2: Near the chr1 centromere\n")
         f.write("-" * 80 + "\n")
         f.write(f"Found {len(results['issue2_centromere'])} centromere region failures:\n\n")
         chains = results.get('chains', [])
@@ -605,9 +552,9 @@ def write_report(results, report_file):
         f.write("\n")
         
         # Issue #3: Segmental duplications
-        f.write("\nISSUE #3: Ambiguous mapping (Segmental duplications)\n")
+        f.write("\nISSUE #3: chr1 positions at 1–2 Mb\n")
         f.write("-" * 80 + "\n")
-        f.write(f"Found {len(results['issue3_segmental_dup'])} failures in segmental duplication regions:\n\n")
+        f.write(f"Found {len(results['issue3_segmental_dup'])} failures in the 1–2 Mb interval:\n\n")
         chains = results.get('chains', [])
         
         # Group by chain records
@@ -671,7 +618,7 @@ def write_report(results, report_file):
             f.write(f"Example {count+1}:\n")
             f.write(f"  hg38 {hg38_pos[0]}:{hg38_pos[1]:,} ← {len(hg19_positions)} hg19 positions:\n")
             
-            # Group hg19 positions by their chain records
+            # Group hg19 positions by exact chain matches, allowing multiple matches
             hg19_chain_to_positions = defaultdict(list)
             hg19_no_chain = []
             
@@ -685,8 +632,8 @@ def write_report(results, report_file):
                     # Only use chains that actually map to the correct hg38 chromosome and position
                     matching_chains = find_chains_for_mapping(chains, hg19_pos[0], hg19_pos[1], hg38_pos[0], hg38_pos[1])
                     if matching_chains:
-                        primary_chain = format_chain_record(matching_chains[0])
-                        hg19_chain_to_positions[primary_chain].append(pos_info)
+                        for chain in matching_chains:
+                            hg19_chain_to_positions[format_chain_record(chain)].append(pos_info)
                     else:
                         # No chain found that maps to the exact hg38 position
                         # Don't use fallback - it would show wrong chains (e.g., chr1_KI270711v1_random instead of chr1)
@@ -709,20 +656,6 @@ def write_report(results, report_file):
             if len(hg19_positions) > 5:
                 f.write(f"    - ... and {len(hg19_positions) - 5} more hg19 positions\n")
             
-            # Show chain for hg38 position (chains that map to this hg38 position)
-            if chains:
-                # Find chains where target (qName) is this hg38 position
-                hg38_chains = []
-                for chain in chains:
-                    if chain['qName'] == hg38_pos[0]:
-                        q_pos_0based = hg38_pos[1] - 1
-                        if chain['qStart'] <= q_pos_0based < chain['qEnd']:
-                            hg38_chains.append(chain)
-                
-                if hg38_chains:
-                    f.write(f"  hg38 position chain record(s):\n")
-                    for chain in hg38_chains[:2]:
-                        f.write(f"    {format_chain_record(chain)}\n")
             f.write("\n")
             count += 1
             if count >= 10:
@@ -768,9 +701,9 @@ def write_report(results, report_file):
                         # Use the actual mapped positions from liftover output
                         hg19_chains = find_chains_for_mapping(chains, hg19_chr, hg19_pos, hg38_chr, hg38_pos)
                         if hg19_chains:
-                            # Use the chain that actually maps to the correct position
-                            primary_chain = format_chain_record(hg19_chains[0])
-                            chain_to_mappings[primary_chain].append(mapping_info)
+                            # Report all exact matches. A record can match more than one chain.
+                            for chain in hg19_chains:
+                                chain_to_mappings[format_chain_record(chain)].append(mapping_info)
                         else:
                             # No chain found that maps to this exact position
                             no_chain_mappings.append(mapping_info)
@@ -808,7 +741,7 @@ def write_report(results, report_file):
         f.write("SUMMARY\n")
         f.write("="*80 + "\n")
         f.write(f"Issue #2 (Centromeres): {len(results['issue2_centromere'])} failures\n")
-        f.write(f"Issue #3 (Segmental duplications): {len(results['issue3_segmental_dup'])} failures\n")
+        f.write(f"Issue #3 (1–2 Mb): {len(results['issue3_segmental_dup'])} failures\n")
         f.write(f"Other failures: {len(results['issue4_other'])} failures\n")
         f.write(f"Many-to-one mappings: {len(results['many_to_one'])} found\n")
         f.write(f"Cross-chromosome mappings: {len(results['cross_chromosome'])} found\n")
@@ -857,7 +790,7 @@ def main():
     print(f"Successful: {results['successful']:,} ({100*results['successful']/results['total']:.1f}%)")
     print(f"Failed: {results['failed']:,} ({100*results['failed']/results['total']:.1f}%)")
     print(f"\nIssue #2 (Centromeres): {len(results['issue2_centromere'])} failures")
-    print(f"Issue #3 (Segmental duplications): {len(results['issue3_segmental_dup'])} failures")
+    print(f"Issue #3 (1–2 Mb): {len(results['issue3_segmental_dup'])} failures")
     print(f"Many-to-one mappings: {len(results['many_to_one'])} found")
     print(f"Cross-chromosome mappings: {len(results['cross_chromosome'])} found")
     print(f"\nReport written to: {report_file}")
@@ -865,3 +798,8 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+# Correction
+# 2026-12-21 A32 Bound UCSC reasons to the following interval and counted records once.
+# 2026-12-21 A55 Limited flanking chain headers to descriptive context.
+# 2026-12-21 R01 Advance t by dt and q by dq, convert reverse bases exactly and report all exact chain matches.

@@ -3,7 +3,7 @@
   "title": "Variant Annotation",
   "type": "hands_on",
   "source_readme": "07_Annotation/README.md",
-  "primary_script": "run_annotation.sh",
+  "primary_script": "0_format_sumstats.sh",
   "prerequisites": [
     "06_Association_tests"
   ],
@@ -99,6 +99,11 @@
       "id": "07_Annotation.step_general_annotation_resources",
       "kind": "Step",
       "label": "General annotation resources"
+    },
+    {
+      "id": "07_Annotation.step_format_sumstats",
+      "kind": "Step",
+      "label": "format_sumstats"
     }
   ],
   "edges": [
@@ -180,6 +185,11 @@
     {
       "from": "07_Annotation.step_vep_variant_effect_predictor",
       "to": "07_Annotation.step_general_annotation_resources",
+      "type": "documents_step"
+    },
+    {
+      "from": "07_Annotation.step_general_annotation_resources",
+      "to": "07_Annotation.step_format_sumstats",
       "type": "documents_step"
     }
   ]

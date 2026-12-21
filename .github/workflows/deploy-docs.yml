@@ -1,38 +1,72 @@
 name: Documentation
 
-on:
-  push:
-    branches:
-      - master
-      - main
-    paths:
-      - 'docs/**'
-      - 'mkdocs.yml'
-      - 'overrides/**'
-      - 'requirements-docs.txt'
-      - '.github/workflows/deploy-docs.yml'
+on: [push, pull_request]
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash -el {0}
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: mamba-org/setup-micromamba@v2
+        with:
+          environment-name: tutorial-check
+          create-args: >-
+            -c conda-forge -c bioconda
+            python=3.12 pip numpy=2.3.1 scipy=1.16.0
+            plink=1.90 plink2=2.0.0b1.post4
+          cache-environment: true
+      - name: Install documentation tools
+        run: python -m pip install -r requirements-docs.txt
+      - name: Check required tools and run offline tests
+        run: |
+          set -euo pipefail
+          plink --version
+          plink2 --version
+          python -c 'import numpy, scipy.stats'
+          python -m unittest discover -s tests -v
+      - name: Build from chapter sources and verify links
+        run: |
+          set -euo pipefail
+          bash deploy.sh --build
+          python .development/scripts/check_site.py site
+          changes=$(git status --porcelain --untracked-files=all -- docs .development/kg)
+          if [[ -n "$changes" ]]; then
+            echo "Generated files differ from the committed copies. Regenerate and commit these files."
+            echo "$changes"
+            exit 1
+          fi
+      - uses: actions/upload-pages-artifact@v4
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
+        with:
+          path: site
+
   deploy:
+    needs: check
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
     steps:
       - uses: actions/configure-pages@v5
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v5
-        with:
-          python-version: 3.x
-      - run: pip install -r requirements-docs.txt
-      - run: zensical build --clean
-      - uses: actions/upload-pages-artifact@v4
-        with:
-          path: site
       - uses: actions/deploy-pages@v4
         id: deployment
+
+# Correction 2026-12-21 Gate Pages on offline tests and a clean source build. PRs have read-only access.

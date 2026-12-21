@@ -1,0 +1,14 @@
+name: gwas-r
+channels:
+  - conda-forge
+  - nodefaults
+dependencies:
+  - r-base=4.3
+  - r-susier=0.14.2
+  - r-data.table
+  - r-r.utils
+  - r-irkernel
+  - r-remotes
+
+# Correction 2026-12-21 Keep fine-mapping and R notebook dependencies separate.
+# Correction 2026-12-21 Include gzip support for data.table in the MR example.

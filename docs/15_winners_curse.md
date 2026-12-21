@@ -46,6 +46,7 @@ $$\beta_{Observed} \sim N(\beta_{True},\sigma^2)$$
     ![image](https://user-images.githubusercontent.com/40289485/219680828-2300b866-b64f-4141-b63c-d21f7826db87.png)
 
 where:
+
 - $\beta_{True}$: The true (unbiased) effect size
 - $\sigma$: The standard error of the effect estimate
 - $c$: Z score cutpoint corresponding to the significance threshold (e.g., $c = 5.45$ for $p = 5 \times 10^{-8}$)
@@ -73,6 +74,7 @@ when
 $$|{{x}\over{\sigma}}|\geq c$$
 
 where:
+
 - $\phi(x)$: standard normal density function
 - $\Phi(x)$: standard normal cumulative density function
 - The denominator $\Phi({{{\beta_{True}}\over{\sigma}}-c}) + \Phi({{{-\beta_{True}}\over{\sigma}}-c})$ represents the probability of selection (the sum of probabilities in both tails)
@@ -87,6 +89,7 @@ From the selection-conditional distribution, the expectation of effect sizes for
 $$ E(\beta_{Observed}; \beta_{True}) = \beta_{True} + \sigma {{\phi({{{\beta_{True}}\over{\sigma}}-c}) - \phi({{{-\beta_{True}}\over{\sigma}}-c})} \over {\Phi({{{\beta_{True}}\over{\sigma}}-c}) + \Phi({{{-\beta_{True}}\over{\sigma}}-c})}}$$
 
 Key observations:
+
 - $\beta_{Observed}$ is biased upward (for positive effects) or downward (for negative effects)
 - The bias is dependent on $\beta_{True}$, SE $\sigma$, and the selection threshold $c$
 - The bias is larger when the standard error is larger relative to the true effect size
@@ -122,52 +125,24 @@ where the expectation is taken over the selection-conditional distribution. This
     import numpy as np
     
     def wc_correct(beta, se, sig_level=5e-8):
-        """
-        Correct for winner's curse bias in effect size estimates.
-        
-        Parameters:
-        -----------
-        beta : float or array-like
-            Observed effect size(s)
-        se : float or array-like
-            Standard error(s) of the effect size(s)
-        sig_level : float
-            Significance threshold (default: 5e-8 for genome-wide significance)
-        
-        Returns:
-        --------
-        float or array
-            Corrected effect size(s)
-        """
-        # Calculate z-score cutpoint
-        c2 = sp.chi2.ppf(1 - sig_level, df=1)
-        c = np.sqrt(c2)
-        
-        def bias(beta_T, beta_O, se):
-            """Calculate the bias for a given true effect size."""
-            z = beta_T / se
-            numerator = sp.norm.pdf(z - c) - sp.norm.pdf(-z - c)
-            denominator = sp.norm.cdf(z - c) + sp.norm.cdf(-z - c)
-            return beta_T + se * numerator / denominator - beta_O
-        
-        # Handle both scalar and array inputs
-        if np.isscalar(beta):
-            beta_corrected = scipy.optimize.brentq(
-                lambda x: bias(x, beta, se),
-                a=-100, b=100,
-                maxiter=1000
-            )
-        else:
-            beta_corrected = np.array([
-                scipy.optimize.brentq(
-                    lambda x: bias(x, b, s),
-                    a=-100, b=100,
-                    maxiter=1000
-                )
-                for b, s in zip(beta, se)
-            ])
-        
-        return beta_corrected
+        """Correct selected two-sided Wald statistics, broadcasting scalar SE."""
+        b, s = np.broadcast_arrays(np.asarray(beta, float), np.asarray(se, float))
+        if not 0 < sig_level < 1 or not np.all(np.isfinite(b) & np.isfinite(s) & (s > 0)):
+            raise ValueError("Check alpha, beta and SE")
+        c = sp.norm.isf(sig_level / 2)
+        if np.any(np.abs(b / s) <= c):
+            raise ValueError("Only apply to variants passing the selection threshold")
+
+        def solve(obs, sd):
+            def residual(x):
+                z = x / sd
+                diff = sp.norm.pdf(z - c) - sp.norm.pdf(-z - c)
+                prob = sp.norm.cdf(z - c) + sp.norm.cdf(-z - c)
+                return x + sd * diff / prob - obs
+            return scipy.optimize.brentq(residual, -abs(obs), abs(obs))
+
+        result = np.vectorize(solve, otypes=[float])(b, s)
+        return result.item() if result.ndim == 0 else result
     
     # Example usage
     beta_obs = 0.15
@@ -193,7 +168,9 @@ where the expectation is taken over the selection-conditional distribution. This
       # Calculate z-score cutpoint
       Q <- qchisq(alpha, df=1, lower.tail=FALSE)
       c <- sqrt(Q)
-      
+      stopifnot(length(BETA) == length(SE), length(SE) > 0,
+                all(is.finite(BETA)), all(is.finite(SE)), all(SE > 0),
+                alpha > 0, alpha < 1, all(abs(BETA / SE) > c))
       # Bias function
       bias <- function(betaTrue, betaObs, se){
         z <- betaTrue / se
@@ -206,15 +183,15 @@ where the expectation is taken over the selection-conditional distribution. This
       solveBetaTrue <- function(betaObs, se){
         result <- uniroot(
           f = function(b) bias(b, betaObs, se),
-          lower = -100,
-          upper = 100
+          lower = -abs(betaObs),
+          upper = abs(betaObs)
         )
         return(result$root)
       }
       
       # Apply correction to all variants
       BETA_corrected <- sapply(
-        1:length(BETA),
+        seq_along(BETA),
         function(i) solveBetaTrue(BETA[i], SE[i])
       )
       
@@ -290,6 +267,7 @@ Several tools and packages are available for winner's curse correction:
 !!! tip "Comparison of methods"
 
     Different methods for winner's curse correction have been developed:
+
     - **Conditional likelihood approach**: Used in the examples above (Zhong & Prentice, 2008; Ghosh et al., 2008)
     - **FDR inverse quantile transformation**: Alternative approach that may be more robust
     - **Bootstrap methods**: Can be computationally intensive but may handle complex scenarios better
@@ -335,7 +313,7 @@ Several tools and packages are available for winner's curse correction:
 
 ### Review and comparison papers
 
-- **Forde, A., & Wade, K. H.** (2022). Winner's Curse Correction and Variable Thresholding Improve Performance of Polygenic Risk Modeling Based on Genome-Wide Association Study Summary-Level Data. *PLoS Genetics*, 18(6), e1010173. https://doi.org/10.1371/journal.pgen.1010173
+- Shi J et al. (2016). Winner's Curse Correction and Variable Thresholding Improve Performance of Polygenic Risk Modeling Based on Genome-Wide Association Study Summary-Level Data. *PLoS Genetics*, 12(12), e1006493. https://doi.org/10.1371/journal.pgen.1006493
 
 ---
 
@@ -344,3 +322,9 @@ Several tools and packages are available for winner's curse correction:
 
 - **winnerscurse R package**: https://amandaforde.github.io/winnerscurse/
 - **Comparison of winner's curse methods**: https://amandaforde.github.io/winnerscurse/articles/winners_curse_methods.html
+
+## Correction
+
+- **2026-12-21 · A19** Restricted correction to selected Wald statistics and broadcast scalar SE.
+- **2026-12-21 · A46** Corrected the Shi et al. citation and DOI.
+- **2026-12-21** Added spacing so Markdown renders the intended lists.

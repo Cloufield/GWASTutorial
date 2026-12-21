@@ -71,6 +71,7 @@ Posit (formerly RStudio) is one of the most commonly used Integrated Development
     [https://posit.co/](https://posit.co/)
 
 RStudio provides:
+
 - Syntax highlighting
 - Integrated help system
 - Package management
@@ -863,6 +864,7 @@ Reading from and writing to files is essential for working with genomic data:
 
 !!! tip "Reading large files"
     For very large files, consider:
+
     - `data.table::fread()` - Much faster for large files
     - `readr::read_tsv()` - Part of tidyverse, faster than base R
     - Reading in chunks if memory is limited
@@ -959,21 +961,22 @@ Here are some practical examples combining the concepts above:
     ```r
     # Function to process GWAS summary statistics
     process_gwas_results <- function(filename, p_threshold = 5e-8) {
-        # Read file
-        data <- read.table(filename, 
-                          header = TRUE,
-                          sep = "\t",
-                          stringsAsFactors = FALSE)
-        
-        # Filter for significant variants
-        significant <- data[data$P < p_threshold, ]
-        
-        # Calculate -log10(p)
-        significant$MLOG10P <- -log10(significant$P)
+        data <- read.delim(filename, comment.char = "", check.names = FALSE,
+                           stringsAsFactors = FALSE)
+        names(data) <- sub("^#", "", names(data))
+        chr <- intersect(c("CHROM", "CHR"), names(data))
+        stopifnot(length(chr) == 1, "P" %in% names(data))
+        data$CHR <- data[[chr]]
+        data$P <- suppressWarnings(as.numeric(data$P))
+        input_n <- nrow(data)
+        data <- subset(data, is.finite(P) & P >= 0 & P <= 1)
+        significant <- data[data$P < p_threshold, , drop = FALSE]
+        significant$MLOG10P <- -log10(significant$P)  # P = 0 gives Inf
+        # total counts only rows with valid P
         
         # Summary statistics
         results <- list(
-            total = nrow(data),
+            total = nrow(data), invalid_p = input_n - nrow(data),
             significant = nrow(significant),
             by_chromosome = table(significant$CHR)
         )
@@ -982,7 +985,7 @@ Here are some practical examples combining the concepts above:
     }
     
     # Usage
-    gwas_output <- process_gwas_results("sumstats.txt")
+    gwas_output <- process_gwas_results("02_Linux_basics/sumstats.txt")  # from repository root
     print(gwas_output$summary)
     ```
 
@@ -1192,3 +1195,8 @@ Now that you understand R basics, you can:
 - **Bioconductor**: https://bioconductor.org/
 - **CRAN**: https://cran.r-project.org/
 - **RStudio Cheat Sheets**: https://posit.co/resources/cheatsheets/
+
+## Correction
+
+- **2026-12-21 · A63** Handled chromosome header aliases and invalid P values.
+- **2026-12-21** Added spacing so Markdown renders the intended lists.

@@ -63,13 +63,13 @@ The human **genome** consists of approximately **3 billion base** pairs of DNA, 
 | Technology | Description | Key Features | Common Use in GWAS | Advantages | Limitations |
 |------------|-------------|--------------|-------------------|------------|-------------|
 | **Array-based genotyping** | SNP arrays (e.g., Illumina, Affymetrix) | Hundreds of thousands to millions of variants | Standard GWAS genotyping | High throughput, cost-effective, well-validated | Imputation required for genome-wide coverage |
-| **Whole Genome Sequencing (WGS)** | Complete sequencing of entire genome | Reads all ~3 billion base pairs | Discovery of rare variants, fine-mapping | Comprehensive, discovers all variant types | Expensive, requires more computational resources |
-| **Whole Exome Sequencing (WES)** | Sequencing of protein-coding regions only | ~1-2% of genome (exons) | Rare variant discovery in coding regions | More affordable than WGS, focuses on functional regions | Misses non-coding variants, regulatory regions |
+| **Whole genome sequencing (WGS)** | Genome-wide sequencing | Accessible sequence depends on depth and mapping | Rare and structural variants | Broad coverage | Repeats and low coverage can obscure calls |
+| **Whole exome sequencing (WES)** | Capture of targeted exons | Typically ~1–2% of the genome | Coding variants | Lower cost than WGS | Uneven capture and limited noncoding coverage |
 | **Long-read sequencing** | Sequencing technologies producing long reads (PacBio, Oxford Nanopore) | Reads of thousands to tens of thousands of base pairs | Structural variant detection, complex regions, haplotype phasing | Better resolution of complex regions, structural variants, phasing | Higher error rates, more expensive, lower throughput |
 
 !!! info "Genotyping vs. Sequencing"
     - **Genotyping**: Measures specific known variants (typically SNPs) using arrays or targeted methods. Most GWAS use genotyping arrays followed by **imputation** to infer untyped variants.
-    - **Sequencing**: Determines the complete DNA sequence, enabling discovery of novel variants. More expensive but provides comprehensive variant discovery.
+    - **Sequencing** samples DNA fragments and can reveal novel variants. Callability varies across the genome.
 
 !!! tip "Imputation in GWAS"
     Most GWAS use **genotyping arrays** that measure 500K-5M variants, then use **imputation** to infer millions of additional variants based on **linkage disequilibrium (LD)** patterns from reference panels (e.g., 1000 Genomes Project, TOPMed). This approach balances cost and genome-wide coverage.
@@ -107,11 +107,11 @@ Understanding the distinction between **Mendelian traits** and **complex traits*
 | Characteristic | Mendelian Traits | Complex Traits |
 |----------------|------------------|----------------|
 | **Alternative name** | Monogenic traits | Polygenic traits |
-| **Number of genes** | One or a few genes | Hundreds to thousands of variants |
-| **Effect size** | Large (often necessary and sufficient) | Small to moderate per variant |
-| **Inheritance pattern** | Clear (dominant, recessive, X-linked) | No clear pattern |
-| **Environmental factors** | Minimal role | Important role |
-| **Population frequency** | Rare (typically <1%) | Common |
+| **Genetic architecture** | Often one major locus within a family | Many loci can contribute |
+| **Effect size** | Often large, with potentially incomplete penetrance | Often small per allele |
+| **Inheritance** | May follow a dominant, recessive or X-linked pattern | Usually no simple segregation pattern |
+| **Environment** | Can modify penetrance or severity | May also be important |
+| **Frequency** | Often rare, varies by population | Can be rare or common |
 | **Examples** | Cystic fibrosis, Huntington's disease, Sickle cell anemia | Height, BMI, type 2 diabetes, schizophrenia, blood pressure, depression, anxiety, ADHD, autism spectrum disorder, educational attainment, cognitive ability, personality traits, substance use disorders, sleep patterns, eating behaviors, risk-taking behaviors |
 | **Suitable for GWAS** | Less suitable (large effects, rare) | Highly suitable (many small effects) |
 
@@ -193,6 +193,7 @@ Several large-scale cohorts have been instrumental in advancing GWAS research:
 
 !!! success "Meta-analysis and consortium studies"
     Many GWAS combine data from multiple cohorts through meta-analysis or consortium efforts, which:
+
     - Increase statistical power by pooling samples
     - Enable replication across independent cohorts
     - Improve generalizability across populations
@@ -220,6 +221,7 @@ Key characteristics of GWAS:
 - **Polygenic architecture**: Most complex traits are influenced by many variants with small individual effects
 
 The typical GWAS workflow involves:
+
 1. **Genotyping** or **sequencing** a large number of individuals to obtain **genotype** data
 2. Measuring **phenotypes** (traits) of interest in the same individuals
 3. Performing **association testing** between each **genetic variant** and the **phenotype**
@@ -266,6 +268,7 @@ GWAS systematically tests millions of **genetic variants** to identify those ass
 
 !!! tip "What GWAS can and cannot tell us"
     **What GWAS can do:**
+
     - Identify **genetic variants** associated with **traits**
     - Estimate **effect sizes** of **associations**
     - Discover novel **biological pathways**
@@ -273,6 +276,7 @@ GWAS systematically tests millions of **genetic variants** to identify those ass
     - Provide targets for drug development
     
     **What GWAS cannot do:**
+
     - Establish **causality** (correlation ≠ causation)
     - Identify the **causal variant** when multiple **variants** are in **LD**
     - Explain the **biological mechanism** (requires functional studies)
@@ -347,9 +351,10 @@ To successfully conduct and interpret GWAS, you will benefit from knowledge and 
 
 !!! success "Ready to start?"
     Now that you have the foundational knowledge, you're ready to dive into the hands-on tutorials! We recommend starting with:
+
     1. [Linux basics](https://cloufield.github.io/GWASTutorial/02_Linux_basics/) (if needed)
-    2. [Data formats](https://cloufield.github.io/GWASTutorial/03_Data_formats/)
-    3. [Data QC](https://cloufield.github.io/GWASTutorial/04_Data_QC/)
+    2. [Set up the environment](../80_miniconda/#first-gwas) and [prepare the sample data](../01_Dataset/#download).
+    3. Review [data formats](../03_Data_formats/) and start [data QC](../04_Data_QC/#sample-script).
 
 ---
 
@@ -358,3 +363,8 @@ To successfully conduct and interpret GWAS, you will benefit from knowledge and 
 
 For a comprehensive list of recommended reading materials, see [Section 90: Recommended Reading](https://cloufield.github.io/GWASTutorial/90_Recommended_Reading/).
 
+## Correction
+
+- **2026-12-21 · A37** Qualified sequencing coverage, penetrance and trait frequency.
+- **2026-12-21** Added spacing so Markdown renders the intended lists.
+- **2026-12-21** Linked environment setup and sample preparation before QC.

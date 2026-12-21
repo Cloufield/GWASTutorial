@@ -385,6 +385,7 @@ Now, let's move it back to the current directory and rename it to `sumstats_new.
 Basic syntax: `find [path] [expression]`
 
 Common options:
+
 - `-name`: search by filename (supports wildcards)
 - `-type`: specify file type (`f` for files, `d` for directories)
 - `-size`: search by file size
@@ -583,6 +584,7 @@ By the way, `> a_text_file.txt` here means redirect the output to file ` a_text_
 - `more`: View file content page by page (can only scroll forward)
 
 Common operations in `less`:
+
 - `Space` or `Page Down`: move forward one page
 - `b` or `Page Up`: move backward one page
 - `q`: quit
@@ -670,6 +672,7 @@ For example,
 Basic syntax: `grep [options] pattern [file(s)]`
 
 Common options:
+
 - `-i`: case-insensitive search
 - `-v`: invert match (show lines that don't match)
 - `-n`: show line numbers
@@ -826,6 +829,7 @@ Genomic files can be very large, so it's important to monitor disk space usage. 
 `df` (disk free) shows disk space usage for file systems.
 
 Common options:
+
 - `-h`: human-readable format (KB, MB, GB)
 - `-T`: show file system type
 
@@ -846,6 +850,7 @@ Common options:
 `du` (disk usage) shows the size of directories and files.
 
 Common options:
+
 - `-h`: human-readable format
 - `-s`: summarize (show total only)
 - `-d` or `--max-depth`: limit depth of directory traversal
@@ -881,6 +886,7 @@ When running long genomic analyses, you need to manage processes effectively. He
 `ps` shows information about running processes.
 
 Common options:
+
 - `ps aux`: show all processes with detailed info
 - `ps -ef`: show all processes in full format
 - `ps -u username`: show processes for a specific user
@@ -905,6 +911,7 @@ Common options:
 - `htop`: enhanced version (may need installation: `sudo apt install htop`)
 
 Common operations in `top`:
+
 - `q`: quit
 - `k`: kill a process (enter PID)
 - `M`: sort by memory usage
@@ -1167,3 +1174,7 @@ We can use `wget [option] [url]` command to download files to local machine.
 ## Key terms
 
 Linux kernel, Linux distribution, GUI, CLI, Git, GitHub, Docker, Conda, Slurm
+
+## Correction
+
+- **2026-12-21** Added spacing so Markdown renders the intended lists.

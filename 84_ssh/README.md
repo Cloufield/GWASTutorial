@@ -15,7 +15,7 @@ Think of SSH as a secure way to remotely access and control another computer ove
 ssh <username>@<host>
 ```
 
-Before you log in, you need to generate keys for SSH connection.
+Obtain an account, hostname, network access and the authentication requirements from the administrator. A new key is needed only if key authentication is required and no approved key exists. Other setups use passwords, certificates or SSO with MFA. Verify the host fingerprint through a trusted channel before accepting it.
 
 ---
 
@@ -25,7 +25,9 @@ Before you log in, you need to generate keys for SSH connection.
 ---
 
 
-### Generate SSH Keys
+### Optional key generation for servers that accept RSA
+
+Protect the private key with a passphrase, choose a new filename if one already exists and share only the public key.
 
 ```Bash
 ssh-keygen -t rsa -b 4096
@@ -146,3 +148,7 @@ This allows the remote server to access services on your local machine.
     ```Bash
     ssh -p 2222 -v <username>@<host>
     ```
+
+## Correction
+
+- **2026-12-21 · A69** Qualified key generation and host verification.

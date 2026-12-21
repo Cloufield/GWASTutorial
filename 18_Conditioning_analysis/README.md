@@ -70,10 +70,9 @@ plink2 \
 
 The exported format could be found in [Export non-PLINK 2 fileset](https://www.cog-genomics.org/plink/2.0/data#export).
 
-!!! note
-    Major allele dosage would be outputted. If adding `ref-first`, REF allele would be outputted. It does not matter as a covariate.
+Read the counted allele from each `.raw` column name. PLINK 2 `--export A` normally counts REF. Verify provisional REF assignments and use `--export-allele` to specify another allele. For diploid biallelic calls in a model with an intercept, replacing $g$ by $2-g$ reverses its coefficient and shifts the intercept while preserving the fitted adjustment.
 
-Then just paste it to the covariates table and run the association test.
+Join by unique FID and IID, verify unmatched IDs on both sides, restore analysis order, and define how missing doses are handled. Never assume that file order agrees. Check the complete-case count and rerun the marginal model on that same set.
 
 !!! note
     Some association test software will also provide options for condition analysis. For example, in PLINK, you can use `--condition <variant ID> ` for condition analysis. You can simply provide a list of variant IDs to run the condition analysis.
@@ -146,6 +145,6 @@ conditional analysis, GCTA-COJO, independent signal, fine-mapping, lead variant,
 - https://www.cog-genomics.org/plink/1.9/assoc
 - Yang, J., Ferreira, T., Morris, A. P., Medland, S. E., Genetic Investigation of ANthropometric Traits (GIANT) Consortium, DIAbetes Genetics Replication And Meta-analysis (DIAGRAM) Consortium, ... & Visscher, P. M. (2012). Conditional and joint multiple-SNP analysis of GWAS summary statistics identifies additional variants influencing complex traits. Nature genetics, 44(4), 369-375.
 
+## Correction
 
-
-
+- **2026-12-21 · A23** Verified the counted allele and required a keyed sample join.

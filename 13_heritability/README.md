@@ -15,11 +15,13 @@ concepts:
 
 Heritability is a term used in genetics to describe how much phenotypic variation can be explained by genetic variation.
 
-For any phenotype, its variation $Var(P)$ can be modeled as the combination of **genetic effects** $Var(G)$ and **environmental effects** $Var(E)$.
+For a specified population and environment, start with $P=G+E$. Include gene–environment interactions explicitly if required.
 
 $$
-Var(P) = Var(G) + Var(E)
+\mathrm{Var}(P)=\mathrm{Var}(G)+\mathrm{Var}(E)+2\mathrm{Cov}(G,E)
 $$
+
+Only when the covariance vanishes can the two variances simply be added.
 
 **On this page**
 
@@ -42,7 +44,7 @@ $$
 
 ## Narrow-sense Heritability
 
-**Genetic effects** $Var(G)$ is composed of multiple effects including **additive effects** $Var(A)$, dominant effects, recessive effects, epistatic effects and so forth.
+Genetic variance can be partitioned into orthogonal additive, dominance and interaction components under the assumed population model. Recessive inheritance can contribute to both additive and dominance variance.
 
 Narrow-sense heritability is defined as: 
 
@@ -55,7 +57,7 @@ $$
 
 ## SNP Heritability
 
-**SNP heritability $h^2_{SNP}$** : the proportion of phenotypic variance explained by tested SNPs in a GWAS.
+**SNP heritability** is the proportion of phenotypic variance captured by the specified marker set and model in a given population. It depends on LD, allele frequencies and the phenotype scale.
 
 Common methods to estimate SNP heritability include:
 
@@ -86,6 +88,7 @@ For many complex traits, GWAS-identified variants explain only a fraction of the
 The **liability threshold model** is a conceptual framework used to model binary traits (e.g., disease status) by assuming an underlying continuous **liability** distribution. 
 
 In this model:
+
 - **Liability** is an unobserved continuous variable that represents an individual's genetic and environmental predisposition to develop a disease
 - The liability distribution is typically assumed to follow a normal distribution in the population
 - A **threshold** value determines disease status: individuals with liability above the threshold manifest the disease (cases), while those below remain unaffected (controls)
@@ -121,6 +124,12 @@ $$
 
 ---
 
+### Optional RA example
+
+In `13_heritability/` run `bash download.sh`, or `bash download.sh --offline` with the [shared cache](../docs/datasets.md#gwas-summary-statistics). The script prepares `GCST90018690.RA.tsv.gz` from [GCST90018690](https://www.ebi.ac.uk/gwas/studies/GCST90018690). The study includes 5,348 cases and 173,268 controls (N = 178,616). Use their case fraction for sample ascertainment and an external estimate for population prevalence.
+
+Prepare the [LDSC resources](../08_LDSC/#download-reference-files) and set `export PREP_PYTHON="$(command -v python3)"` before activating the LDSC environment. Run `bash 0_munge.sh && bash 1_ldsc_h2.sh`. Both scripts look in `~/tools/ldsc/` first and then search `PATH`. The helper excludes chromosome 6 positions strictly between 25 and 34 Mb from the matched HapMap3 subset.
+
 ## Key terms
 
 heritability, broad-sense heritability, narrow-sense heritability, SNP heritability, missing heritability, liability-scale heritability, observed-scale heritability
@@ -134,3 +143,13 @@ heritability, broad-sense heritability, narrow-sense heritability, SNP heritabil
 - Visscher, P. M., Hill, W. G., & Wray, N. R. (2008). Heritability in the genomics era—concepts and misconceptions. Nature reviews genetics, 9(4), 255-266.
 - Yang, J., Zeng, J., Goddard, M. E., Wray, N. R., & Visscher, P. M. (2017). Concepts, estimation and interpretation of SNP-based heritability. Nature genetics, 49(9), 1304-1310.
 - Witte, J. S., Visscher, P. M., & Wray, N. R. (2014). The contribution of genetic variants to disease depends on the ruler. Nature Reviews Genetics, 15(11), 765-776.
+
+## Correction
+
+- **2026-12-21 · A45** Restored the covariance term and defined the variance components.
+- **2026-12-21** Added spacing so Markdown renders the intended lists.
+- **2026-12-21** Documented the RA input and HLA filter.
+- **2026-12-21** Separated the outline from the sentence above it.
+- **2026-12-21** Updated the RA accession, study size and case fraction for the Catalog release.
+- **2026-12-21** Used the same LDSC installation as chapter 08.
+- **2026-12-21** Linked the shared data reference for this analysis.

@@ -3,8 +3,8 @@ module_id: 14_gcta_greml
 type: hands_on
 title: SNP-Heritability estimation by GCTA-GREML
 prerequisites: [04_Data_QC, 01_Dataset, 05_PCA]
-produces: [1kg_eas.hsq]
-primary_script: run_greml.sh
+produces: [1kg_eas_B1_K05.hsq]
+primary_script: 3_gcta_reml.sh
 tools: [gcta, plink]
 concepts:
   - SNP heritability
@@ -37,7 +37,7 @@ $$ Var(y) = V = WW^{'}\delta^2_u + I \delta^2_e$$
 - $X$ :  covariate matrix
 - $W$ :  standardized genotype matrix
 
-GCTA defines $A = WW^{'}/N$ and $\delta^2_g$ as the variance explained by SNPs.
+For $M$ standardized markers in $W$ and independent marker effects with $\delta_u^2=\delta_g^2/M$, define $A=WW^\top/M$. Here $\delta_g^2$ is total additive variance and the residuals are independent of the marker effects.
 
 So the original model can be written as:
 
@@ -60,9 +60,9 @@ $$ Var(y) = V = A\delta^2_g + I \delta^2_e$$
 !!! note "Required data and tools"
 
     - **Software: GCTA** (`gcta64`) — install and add to `PATH` ([Download](#download)).
-    - **Data: PLINK binary genotype** — [04_Data_QC/sample_data.clean](../04_Data_QC/README.md) and `plink_results.prune.in` ([Make GRM](#make-grm)).
-    - **Data: Phenotype** — [01_Dataset/1kgeas_binary.txt](../01_Dataset/README.md) ([Estimation](#estimation)).
-    - **Data: Covariates** — projected PCs from [05_PCA](../05_PCA/README.md) (`plink_results_projected.sscore`).
+    - **Data: PLINK binary genotype** — [04_Data_QC/sample_data.clean](04_Data_QC.md) and `plink_results.prune.in` ([Make GRM](#make-grm)).
+    - **Data: Phenotype** — [01_Dataset/1kgeas_binary.txt](01_Dataset.md) ([Estimation](#estimation)).
+    - **Data: Covariates** — projected PCs from [05_PCA](05_PCA.md) (`plink_results_projected.sscore`).
 
 ---
 
@@ -113,10 +113,10 @@ gcta \
   --autosome \
   --maf 0.01 \
   --make-grm \
-  --out 1kg_eas
+  --out 1kg_eas_grm
 ```
 
-
+Historical log before separating GRM and REML output prefixes. The updated analysis writes `1kg_eas_grm.*` and `B1.5PCs.txt` to avoid replacing the archived files.
 
 ```
 *******************************************************************
@@ -171,30 +171,13 @@ Overall computational time: 2.31 sec.
 
 ## Estimation
 
+```bash
+bash 3_gcta_reml.sh
 ```
-#!/bin/bash
 
-#the grm we calculated in step1
-GRM=1kg_eas
+The script removes headers, retains B1 codes 1/2, extracts PC1–PC5 by name and sets population prevalence to 0.5. Inspect the ID intersection with the GRM and the case counts in `1kg_eas_B1_K05.log`. The tracked `1kg_eas.log` used prevalence 0.4 and different inputs. The historical 0.5 excerpt below comes from a separate run and is not a reference result for the updated PCs.
 
-# phenotype file
-phenotypeFile=../01_Dataset/1kgeas_binary.txt
-
-# disease prevalence used for conversion to liability-scale heritability
-prevalence=0.5
-
-# use 5PCs as covariates 
-awk '{print $1,$2,$5,$6,$7,$8,$9}' ../05_PCA/plink_results_projected.sscore > 5PCs.txt
-
-gcta \
-  --grm ${GRM} \
-  --pheno ${phenotypeFile} \
-  --prevalence ${prevalence} \
-  --qcovar  5PCs.txt \
-  --reml \
-  --out 1kg_eas
-
-```
+In the example input check, 504 original people yield 500 QC genotypes with PC scores and 502 valid B1 values. The ID intersection contains 248 cases and 250 controls. Recheck these counts after any input change.
 
 ---
 
@@ -293,12 +276,13 @@ It is helpful to check the [FAQ section of GCTA](https://yanglab.westlake.edu.cn
 
 ## Sample script
 
-From the `14_gcta_greml` folder (after [04_Data_QC](../04_Data_QC/README.md) and [05_PCA](../05_PCA/README.md)):
+After preparing the chapter 04 and 05 inputs, run from the repository root.
 
 !!! example "Run the full pipeline"
     ```bash
     cd 14_gcta_greml
-    ./run_greml.sh
+    bash 2_gcta_grm.sh
+    bash 3_gcta_reml.sh
     ```
 
 Scripts: `2_gcta_grm.sh` (GRM), `3_gcta_reml.sh` (REML).
@@ -315,3 +299,11 @@ SNP heritability, GREML, GCTA, genetic relationship matrix, REML, liability-scal
 
 - Yang, J., Lee, S. H., Goddard, M. E., & Visscher, P. M. (2011). GCTA: a tool for genome-wide complex trait analysis. The American Journal of Human Genetics, 88(1), 76-82.
 - [https://yanglab.westlake.edu.cn/software/gcta/#Overview](https://yanglab.westlake.edu.cn/software/gcta/#Overview)
+
+## Correction
+
+- **2026-12-21 · A08** Selected PC1 through PC5 by header name.
+- **2026-12-21 · A18** Prepared headerless GREML inputs and separated historical prevalence settings.
+- **2026-12-21 · A30** Scaled marker variance by marker count and separated fixed effects.
+- **2026-12-21 · B02** Repaired cross-chapter navigation in the source and site.
+- **2026-12-21 · B02** Use chapter directories in the repository and page links in the site export.

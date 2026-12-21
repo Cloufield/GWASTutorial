@@ -3,9 +3,9 @@ module_id: 12_fine_mapping
 type: hands_on
 title: Fine-mapping
 prerequisites: [06_Association_tests]
-produces: [sig_locus_mt.ld]
-primary_script: run_fine_mapping.sh
-tools: [plink, susie]
+produces: [sig_locus_mt.raw, sig_locus_mt.ld, susie_pip.tsv]
+primary_script: calculate_ldr.sh
+tools: [python3, plink, R, susieR]
 concepts:
   - fine-mapping
   - posterior inclusion probability
@@ -33,6 +33,7 @@ After identifying a significant association signal in GWAS, fine-mapping helps n
 
 !!! info "What is fine-mapping?"
     Fine-mapping is a statistical approach used to identify the most likely causal variant(s) within a genomic region that shows significant association with a trait. It helps distinguish between:
+
     - **Causal variants**: Variants that directly affect the trait
     - **Tag variants**: Variants that are associated only because they are in LD with causal variants
 
@@ -41,6 +42,7 @@ Fine-mapping using individual-level data is usually performed by fitting the mul
 $$y = Xb + e$$
 
 where:
+
 - $y$ is the phenotype vector
 - $X$ is the genotype matrix
 - $b = (b_1, …, b_J)^T$ is a vector of genetic effects of variants
@@ -63,6 +65,7 @@ Fine-mapping using Bayesian methods aims to estimate the **PIP (posterior inclus
     $$ Pr(M_m | O) = \frac{Pr(O | M_m) Pr(M_m)}{\sum_{i=1}^n Pr(O | M_i) Pr(M_i)} $$
 
     where:
+
     - $O$: Observed data (genotypes and phenotypes)
     - $M$: Models (the configurations of causal variants in the context of fine-mapping)
     - $Pr(M_m | O)$: **Posterior Probability** of model $m$ (probability that model $m$ is true given the data)
@@ -74,6 +77,7 @@ Fine-mapping using Bayesian methods aims to estimate the **PIP (posterior inclus
     A **credible set** is the minimum set of variants that contains all causal variants with probability $\alpha$. 
 
     Under the single-causal-variant-per-locus assumption, the credible set is calculated by:
+
     1. Ranking variants based on their posterior probabilities
     2. Summing these probabilities until the cumulative sum is $\geq \alpha$
     
@@ -86,18 +90,22 @@ Fine-mapping using Bayesian methods aims to estimate the **PIP (posterior inclus
 !!! note "Commonly used tools for fine-mapping"
     
     **Methods assuming only one causal variant** in the locus:
+
     - **ABF** (Approximate Bayes Factor): Fast method for single causal variant fine-mapping
     
     **Methods assuming multiple causal variants** in the locus:
+
     - **SuSiE / SuSiE-RSS**: Sum of Single Effects model (works with individual-level data or summary statistics)
     - **CAVIAR, CAVIARBF, eCAVIAR**: Bayesian fine-mapping methods
     - **FINEMAP**: Bayesian fine-mapping using summary statistics
     
     **Methods assuming a small number of larger causal effects with many infinitesimal effects**:
+
     - **SuSiE-inf**: Extension of SuSiE for mixed effects
     - **FINEMAP-inf**: Extension of FINEMAP for mixed effects
     
     **Methods for cross-ancestry fine-mapping**:
+
     - **SUSIEX**: Extension of SuSiE for cross-ancestry analysis
     - **MESuSiE** (Multi-ancestry SuSiE): Uses GWAS summary statistics from multiple ancestries; models both shared and ancestry-specific causal signals; handles diverse LD patterns across ancestries; uses variational inference for scalable computation
     - **MultiSuSiE**: Extension of SuSiE to multiple ancestries that allows causal effect sizes to vary across populations; demonstrates improved power and resolution with lower computational cost in large multi-ancestry datasets
@@ -116,12 +124,14 @@ The key idea behind SuSiE is to decompose the genetic effect vector as a sum of 
 $$b = \sum_{l=1}^L b_l $$
 
 where:
+
 - Each vector $b_l = (b_{l1}, …, b_{lJ})^T$ is a **single effect** vector (a vector with only one non-zero element)
 - $L$ is the upper bound on the number of causal variants
 - This model can be fitted using **Iterative Bayesian Stepwise Selection (IBSS)**
 
 !!! info "Why 'Sum of Single Effects'?"
     SuSiE models the genetic effect as a sum of multiple single effects, where each single effect corresponds to one causal variant. This allows SuSiE to:
+
     - Identify multiple causal variants in a region
     - Account for LD between variants
     - Provide PIPs and credible sets for each causal variant
@@ -149,170 +159,42 @@ For fine-mapping with summary statistics using SuSiE (SuSiE-RSS), IBSS was modif
 
 !!! note "Required data and tools"
 
-    - **Data: Locus summary statistics** — from [06_Association_tests](../06_Association_tests/README.md); region around a lead SNP.
-    - **Data: SNP list** (`sig_locus.snplist`) — variants for LD ([LD matrix calculation](#ld-matrix-calculation)).
-    - **Reference: Panel genotypes** — PLINK binary (e.g. 1000 Genomes), matched to study ancestry.
-    - **Software: PLINK** (`plink`) — LD matrices; **R** + **susieR** — SuSiE-RSS ([Fine-mapping with summary statistics using SuSiE-R](#fine-mapping-with-summary-statistics-using-susie-r)).
+    - **Data** — frozen chapter 06 association archive distributed in `12_fine_mapping`. Extract the chapter 01 genotype ZIP in `01_Dataset` first.
+    - **Outputs** — `sig_locus.tsv` and `sig_locus.snplist`, rebuilt by the script.
+    - **Reference** — the chapter 01 panel, with BIM A1 matching the ALT allele in each ID.
+    - **Software** — Python 3, PLINK 1.9, R and [susieR](https://stephenslab.github.io/susieR/).
 
 !!! tip "Locus selection"
     Typically, you would:
+
     - Identify lead variants from GWAS (e.g., variants with $p < 5 \times 10^{-8}$)
     - Define a region around each lead variant (e.g., ±500 kb or ±1 Mb)
     - Extract summary statistics for all variants in that region
 
-!!! example "Using Python (gwaslab) to identify lead variants and extract locus data"
-    ```python
-    import gwaslab as gl
-    import pandas as pd
-    import numpy as np
-    
-    # Load summary statistics
-    sumstats = gl.Sumstats("../06_Association_tests/1kgeas.B1.glm.firth", fmt="plink2")
-    
-    # Perform basic quality checks
-    sumstats.basic_check()
-    
-    # Identify lead variants (independent significant variants)
-    sumstats.get_lead()
-    
-    # Output example:
-    # Fri Jan 13 23:31:43 2023 Start to extract lead variants...
-    # Fri Jan 13 23:31:43 2023  -Processing 1122285 variants...
-    # Fri Jan 13 23:31:43 2023  -Significance threshold : 5e-08
-    # Fri Jan 13 23:31:43 2023  -Sliding window size: 500  kb
-    # Fri Jan 13 23:31:44 2023  -Found 59 significant variants in total...
-    # Fri Jan 13 23:31:44 2023  -Identified 3 lead variants!
-    # Fri Jan 13 23:31:44 2023 Finished extracting lead variants successfully!
-    
-    # Display lead variants
-    print(sumstats.data[sumstats.data["STATUS"] == "LEAD"])
-    # SNPID CHR POS EA  NEA SE  Z P OR  N STATUS
-    # 110723  2:55574452:G:C  2 55574452  C G 0.160948  -5.98392  2.178320e-09  0.381707  503 9960099
-    # 424615  6:29919659:T:C  6 29919659  T C 0.155457  -5.89341  3.782970e-09  0.400048  503 9960099
-    # 635128  9:36660672:A:G  9 36660672  G A 0.160275  5.63422 1.758540e-08  2.467060  503 9960099
-    ```
-    
-    We will perform fine-mapping for the first significant locus whose lead variant is `2:55574452:G:C` (chromosome 2, position 55574452).
-    
-    
-    ```python
-    # Filter variants in the locus (±500 kb around lead variant)
-    locus = sumstats.filter_value('CHR==2 & POS>55074452 & POS<56074452')
-    
-    # Fill missing data (e.g., calculate BETA from OR if needed)
-    locus.fill_data(to_fill=["BETA"])
-    
-    # Harmonize alleles (ensure consistent strand and allele coding)
-    locus.harmonize(basic_check=False, ref_seq="/path/to/reference/genome.fasta")
-    
-    # Export summary statistics for the locus
-    locus.data.to_csv("sig_locus.tsv", sep="\t", index=None)
-    
-    # Export SNP list for LD matrix calculation
-    locus.data["SNPID"].to_csv("sig_locus.snplist", sep="\t", index=None, header=None)
-    ```
-    
-    Check in terminal:
-    ```bash
-    head sig_locus.tsv
-    SNPID   CHR     POS     EA      NEA     BETA    SE      Z       P       OR      N       STATUS
-    2:54535206:C:T  2       54535206        T       C       0.30028978      0.142461        2.10786 0.0350429       1.35025 503     9960099
-    2:54536167:C:G  2       54536167        G       C       0.14885099      0.246871        0.602952        0.546541        1.1605  503     9960099
-    2:54539096:A:G  2       54539096        G       A       -0.0038474211   0.288489        -0.0133355      0.98936 0.99616 503     9960099
-    2:54540264:G:A  2       54540264        A       G       -0.1536723      0.165879        -0.926409       0.354234        0.857553        503     9960099
-    2:54540614:G:T  2       54540614        T       G       -0.1536723      0.165879        -0.926409       0.354234        0.857553        503     9960099
-    2:54540621:A:G  2       54540621        G       A       -0.1536723      0.165879        -0.926409       0.354234        0.857553        503     9960099
-    2:54540970:T:C  2       54540970        C       T       -0.049506452    0.149053        -0.332144       0.739781        0.951699        503     9960099
-    2:54544229:T:C  2       54544229        C       T       -0.14338203     0.151172        -0.948468       0.342891        0.866423        503     9960099
-    2:54545593:T:C  2       54545593        C       T       -0.1536723      0.165879        -0.926409       0.354234        0.857553        503     9960099
-    
-    head sig_locus.snplist
-    2:54535206:C:T
-    2:54536167:C:G
-    2:54539096:A:G
-    2:54540264:G:A
-    2:54540614:G:T
-    2:54540621:A:G
-    2:54540970:T:C
-    2:54544229:T:C
-    2:54545593:T:C
-    2:54546032:C:G
-    ```
+## Sample script
 
----
+From `12_fine_mapping`, run the following after preparing the inputs above and installing susieR. The first command rebuilds the locus and exports genotype counts. The second computes signed LD and fits SuSiE-RSS.
 
+```bash
+bash calculate_ldr.sh && Rscript run_susie.R
+```
 
-## LD Matrix Calculation
+### Rebuild the frozen example
 
-The LD (linkage disequilibrium) matrix is essential for fine-mapping, as it captures the correlation structure between variants in the region. Fine-mapping methods use the LD matrix to distinguish between causal variants and variants that are associated only due to LD.
+Use the archived `1kgeas.B1.glm.firth.gz` in this folder, independent of new chapter 06 runs. The archive has 220,793 failed tests in 1,128,732 rows. The simulated causal variant `2:55620927:G:A` failed. Its absence limits causal interpretation, even with a compact credible set.
 
-!!! info "Why is LD matrix important?"
-    - Fine-mapping methods need to account for LD to identify which variants are truly causal
-    - The LD matrix is typically calculated from a reference panel (e.g., 1000 Genomes Project)
-    - The reference panel should match the ancestry of your study population
+`prepare_locus.py` selects successful additive tests strictly within 500 kb of chr2:55,513,738. It aligns the 379 rows to the decompressed chapter 01 BIM file. Here the counted allele is BIM A1 (ALT). When the tested allele is REF, negate Z and log OR, invert OR and complement the allele frequency. SE and P stay unchanged. Keep the archived `Z_STAT` at its reported precision. [PLINK](https://www.cog-genomics.org/plink/2.0/formats#glm_logistic) reports a Wald Z here. Recomputing it from rounded OR and SE can introduce small differences. Do not derive Z from the P value of a different test.
 
-!!! example "Calculate LD matrix using PLINK"
-    ```bash
-    #!/bin/bash
-    
-    # Path to reference panel (PLINK binary format)
-    plinkFile="../01_Dataset/1KG.EAS.auto.snp.norm.nodup.split.rare002.common015.missing/1KG.EAS.auto.snp.norm.nodup.split.rare002.common015.missing"
-    
-    # Calculate LD correlation (r) matrix
-    plink \
-      --bfile ${plinkFile} \
-      --keep-allele-order \
-      --r square \
-      --extract sig_locus.snplist \
-      --out sig_locus_mt
-    
-    # Calculate LD r2 matrix (optional, for visualization)
-    plink \
-      --bfile ${plinkFile} \
-      --keep-allele-order \
-      --r2 square \
-      --extract sig_locus.snplist \
-      --out sig_locus_mt_r2
-    ```
-    
-    !!! note "PLINK LD matrix options"
-        - `--r square`: Calculate correlation coefficient (r) matrix
-        - `--r2 square`: Calculate squared correlation coefficient (r²) matrix
-        - `--extract`: Only include variants in the SNP list
-        - `--keep-allele-order`: Preserve allele order from the reference panel
-    
-    Inspect the LD matrix (first 5 rows and columns):
-    
-    ```bash
-    # LD correlation (r) matrix
-    head -5 sig_locus_mt.ld | cut -f 1-5
-    # 1       -0.145634       0.252616        -0.0876317      -0.0876317
-    # -0.145634       1       -0.0916734      -0.159635       -0.159635
-    # 0.252616        -0.0916734      1       0.452333        0.452333
-    # -0.0876317      -0.159635       0.452333        1       1
-    # -0.0876317      -0.159635       0.452333        1       1
-    
-    # LD r2 matrix
-    head -5 sig_locus_mt_r2.ld | cut -f 1-5
-    # 1       0.0212091       0.0638148       0.00767931      0.00767931
-    # 0.0212091       1       0.00840401      0.0254833       0.0254833
-    # 0.0638148       0.00840401      1       0.204605        0.204605
-    # 0.00767931      0.0254833       0.204605        1       1
-    # 0.00767931      0.0254833       0.204605        1       1
-    ```
-    
-    !!! note "LD matrix format"
-        - The LD matrix is symmetric (LD between variant i and j equals LD between j and i)
-        - Diagonal elements are 1 (perfect correlation with itself)
-        - Off-diagonal elements range from -1 to 1 for r, and 0 to 1 for r²
-    
-    Heatmap visualization of the LD matrix:
-    
-    ![LD matrix heatmap](https://user-images.githubusercontent.com/40289485/212523500-6ec7cfb9-eda6-4ee0-9dce-463772821ca2.png)
+## LD matrix calculation
 
----
+```bash
+cd 12_fine_mapping
+bash calculate_ldr.sh
+```
 
+The script rebuilds the table and list, checks BIM order and alleles, and exports counted genotypes with PLINK 1.9. The R step verifies the ID and allele of every column, imputes missing dosages with column means and calculates signed correlations. This gives a common set of 504 panel samples for all pairs. Pairwise deletion can produce an indefinite matrix. The separate `sig_locus_mt_r2.ld` loses direction and is for visualization only.
 
+The panel overlaps the simulated study but does not reproduce its QC, missingness or covariate adjustments. Prefer matched in-sample LD when possible and investigate LD–summary discrepancies before interpreting PIPs.
 ## Fine-mapping with summary statistics using SuSiE-R
 
 ---
@@ -335,95 +217,23 @@ The LD (linkage disequilibrium) matrix is essential for fine-mapping, as it capt
 
 ### Running SuSiE-RSS
 
-!!! example "Fine-mapping with summary statistics using SuSiE-RSS"
-    ```r
-    library(susieR)
-    
-    # Load summary statistics and LD matrix
-    sumstats <- read.table("sig_locus.tsv", header=TRUE, sep="\t")
-    R <- as.matrix(read.table("sig_locus_mt.ld", header=FALSE))
-    
-    # Extract required data
-    bhat <- sumstats$BETA  # Effect sizes
-    shat <- sumstats$SE    # Standard errors
-    n <- sumstats$N[1]     # Sample size (should be the same for all variants)
-    
-    # Run SuSiE-RSS
-    fitted_rss <- susie_rss(
-      bhat = bhat,      # Estimated effects (vector of length p)
-      shat = shat,      # Standard errors (vector of length p)
-      R = R,            # LD correlation matrix (p x p)
-      n = n,            # Sample size
-      L = 10            # Maximum number of causal variants
-    )
-    
-    # View results
-    summary(fitted_rss)
-    ```
-    
-    !!! info "SuSiE-RSS parameters"
-        - `bhat`: Estimated effect sizes (BETA) from GWAS (vector of length $p$)
-        - `shat`: Standard errors of effect sizes (vector of length $p$)
-        - `R`: LD correlation (r) matrix ($p \times p$), where $p$ is the number of variants
-        - `n`: Sample size (scalar, should be the same for all variants)
-        - `L`: Maximum number of causal variants to consider (default: `L = 10`)
-        
-        !!! tip "Alternative input: z-scores"
-            Instead of `bhat` and `shat`, you can provide z-scores directly:
-            ```r
-            z <- sumstats$BETA / sumstats$SE  # Calculate z-scores
-            fitted_rss <- susie_rss(z = z, R = R, n = n, L = 10)
-            ```
+```bash
+Rscript run_susie.R
+```
 
----
-
+This teaching fit uses `susie_rss(z = s$Z, R = R, n = median(s$N), L = 10, estimate_residual_variance = FALSE)`. A common N of 495 approximates 488–496 observations in a binary-trait analysis. The script refits at both extremes, reports the largest absolute PIP changes, checks convergence and writes `susie_pip.tsv`. This sensitivity check cannot resolve model or LD mismatch.
 
 ### Interpreting SuSiE results
 
-!!! info "Key outputs from SuSiE"
-    - **PIPs**: Posterior inclusion probabilities for each variant
-    - **Credible sets**: Sets of variants that contain causal variants with specified probability
-    - **Effect estimates**: Estimated effect sizes for each causal variant
-    
-    ```r
-    # Extract PIPs
-    pip <- fitted_rss$pip  # Posterior inclusion probabilities
-    
-    # Extract credible sets
-    sets <- fitted_rss$sets
-    
-    # View credible sets
-    print(sets)
-    
-    # Get variants in credible sets
-    credible_set_variants <- sumstats$SNPID[sets$cs[[1]]]  # First credible set
-    ```
+A PIP summarizes inclusion under the fitted model and available variants. A credible set groups alternatives for a signal. Inspect purity and LD, and allow for no returned sets. The strongest tag need not be causal.
 
-!!! quote "SuSiE-R tutorial"
-    For more details and advanced usage, please check the [SuSiE-R tutorial - Fine-mapping with susieR using summary statistics](https://stephenslab.github.io/susieR/articles/finemapping_summary_statistics.html)
+```r
+# In R from 12_fine_mapping
+source("run_susie.R")
+plot(s$POS, fitted_rss$pip, xlab = "Position on chromosome 2", ylab = "PIP")
+```
 
-!!! tip "Using SuSiE in Python (Jupyter notebook)"
-    You can also use SuSiE in Python through the `susieR` R package via `rpy2`, or use the Python implementation. 
-    
-    For a complete Python example, check: [finemapping_susie.ipynb](https://github.com/Cloufield/GWASTutorial/blob/main/12_fine_mapping/finemapping_susie.ipynb)
-
-Example output visualization:
-
-<img width="770" alt="SuSiE fine-mapping results" src="https://user-images.githubusercontent.com/40289485/212628837-d20c0a59-9a6a-46a5-8c2d-a12fd427c794.png">
-
----
-
-
-
-## Sample script
-
-!!! example "Calculate LD matrix (PLINK)"
-    ```bash
-    cd 12_fine_mapping
-    ./run_fine_mapping.sh
-    ```
-
-SuSiE-RSS analysis is in [finemapping_susie.ipynb](finemapping_susie.ipynb).
+The [notebook](finemapping_susie.ipynb) runs these same steps from Python using local R and PLINK installations.
 
 ---
 
@@ -461,3 +271,12 @@ fine-mapping, posterior inclusion probability, credible set, SuSiE, SuSiE-RSS, l
 - **SuSiE-R documentation**: [https://stephenslab.github.io/susieR/](https://stephenslab.github.io/susieR/)
 
 - **Fine-mapping tools catalog**: [https://cloufield.github.io/CTGCatalog/Tools_Fine_mapping_README/](https://cloufield.github.io/CTGCatalog/Tools_Fine_mapping_README/)
+
+## Correction
+
+- **2026-12-21 · A02** Aligned effects, odds, frequencies and signed LD to BIM A1.
+- **2026-12-21 · A09** Counted failed fits and distinguished the archive from new analyses.
+- **2026-12-21 · A16** Rebuilt one locus from the archived GWAS and checked marker order.
+- **2026-12-21 · A17** Compared median and endpoint sample sizes in SuSiE-RSS.
+- **2026-12-21 · R02, A02** Restored the runnable example and clarified the archived Wald statistic.
+- **2026-12-21** Added spacing so Markdown renders the intended lists.

@@ -4,6 +4,7 @@ Genotype imputation is a statistical method used to infer unobserved genotypes i
 
 !!! info "Why genotype imputation?"
     Genotyping arrays typically assay 500k–1M markers across the genome, while reference panels contain millions of variants from whole-genome sequencing. Imputation allows researchers to:
+
     - Increase statistical power by testing more variants
     - Perform meta-analyses across studies with different arrays
     - Compare results with published GWAS that used different platforms
@@ -129,6 +130,7 @@ The forward-backward algorithm is used to efficiently compute the posterior prob
 
 !!! example "Understanding the imputation process"
     In the figure above:
+
     - **Top panel**: Each row represents a reference haplotype from the reference panel
     - **Middle panel**: Shows the genotyping array data. Genotyped markers are squared and WGS-only markers (to be imputed) are circled
     - **Colors**: Represent the ref and alt alleles, or different haplotype fragments
@@ -163,6 +165,7 @@ The simplest way is to use public imputation servers if you don't have access to
 
 !!! tip "Server workflow"
     The typical workflow is:
+
     1. Prepare your VCF file
     2. Submit it to the server
     3. Select the appropriate reference panel
@@ -184,6 +187,7 @@ Recent imputation tools are memory and computationally efficient, allowing you t
 
 !!! warning "Imputation runtime"
     Imputation often takes a very long time to complete, especially for large datasets. The runtime depends on several factors:
+
     - **Sample size**: Larger cohorts take proportionally longer
     - **Reference panel size**: Larger reference panels (e.g., TOPMed with >90k samples) require more computation
     - **Number of variants**: More variants to impute increases runtime
@@ -224,6 +228,7 @@ minimac4 \
 
 !!! info "Output format options"
     The `--format` parameter specifies which genotype representations to include:
+
     - `GT`: Best-guess genotypes (0/0, 0/1, 1/1)
     - `DS`: Allelic dosage (expected number of alternate alleles, 0-2)
     - `HDS`: Haplotype dosages (separate dosages for each chromosome)
@@ -248,12 +253,13 @@ The output is a VCF file containing imputed genotypes. Before using imputed data
     Two commonly reported metrics are **Rsq** (used by Minimac) and **INFO** (used by IMPUTE). Both aim to summarize imputation certainty but are defined differently:
 
     - **Rsq**: An estimated squared correlation between the unobserved true dosage and the imputed dosage, typically computed as the ratio of the empirical dosage variance to the expected binomial variance under HWE (i.e., $\mathrm{Var}(\hat{d}) / [2p(1-p)]$).
-    - **INFO**: A ratio comparing the observed variance of posterior mean dosages to the expected binomial variance under HWE, often written as $1 - \frac{\mathrm{E}[\mathrm{Var}(G \mid \text{data})]}{2p(1-p)}$ or equivalently $\mathrm{Var}(\hat{d}) / [2p(1-p)]$ depending on the software's exact definition.
+    - **INFO** summarizes uncertainty remaining in posterior genotypes, often approximated by $1-\mathrm{mean}_i\{\mathrm{Var}(G_i\mid D_i)\}/[2p(1-p)]$. The law of total variance relates this to a dosage variance ratio under calibration and the same total variance model. Finite-sample estimates can differ.
     
     In both cases, higher values indicate better imputation quality, but thresholds are not strictly interchangeable across tools or definitions.
 
 !!! tip "Quality thresholds"
     Most of the time, when the following criteria are met:
+
     - Genotyping array contains > 500k markers
     - Reference panel is 1000 Genomes or ancestry-matched, or at least the major ancestry in the panel matches the target population
     
@@ -261,6 +267,7 @@ The output is a VCF file containing imputed genotypes. Before using imputed data
 
 !!! warning "Quality assessment"
     Imputation quality assessment can be complex and depends on many factors including:
+
     - Reference panel size and ancestry match
     - Variant frequency (rare variants are harder to impute)
     - Local LD structure
@@ -320,14 +327,13 @@ Three types of genotype representations are widely used in GWAS:
 If you need to convert imputed VCF to PLINK format for association testing:
 
 ```sh
-# Using dosage (recommended)
+# Confirm FORMAT/DS is ALT dosage and inspect the PGEN export
 plink2 \
-  --vcf imputed.vcf.gz \
-  --dosage DS \
+  --vcf imputed.vcf.gz dosage=DS \
   --make-pgen \
   --out imputed.dosage
 
-# Or using best-guess genotypes
+# Import GT hard calls instead (requires populated GT, discards dosage uncertainty)
 plink2 \
   --vcf imputed.vcf.gz \
   --make-bed \
@@ -404,6 +410,7 @@ Imputing genotypes in ancient DNA (aDNA) samples presents unique challenges due 
     - **Quality filtering**: More stringent filtering of low-quality sites and samples
     
     Tools adapted for ancient DNA:
+
     - **[GLIMPSE](https://odelaneau.github.io/GLIMPSE/)**: Can handle low-coverage data and is used in ancient DNA studies
     - **[Beagle](http://faculty.washington.edu/browning/beagle/beagle.html)**: Has been adapted for ancient DNA with damage-aware models
     - Custom pipelines that combine damage correction, contamination estimation, and imputation
@@ -439,3 +446,9 @@ Imputing genotypes in ancient DNA (aDNA) samples presents unique challenges due 
 - (**GLIMPSE**) Rubinacci, S., Ribeiro, D. M., Hofmeister, R. J., & Delaneau, O. (2021). Efficient phasing and imputation of low-coverage sequencing data using large reference panels. Nature Genetics, 53(1), 120-126. https://doi.org/10.1038/s41588-020-00756-0
 
 - (**Ancient DNA imputation**) Margaryan, A., Lawson, D. J., Sikora, M., Racimo, F., Rasmussen, S., Moltke, I., ... & Willerslev, E. (2020). Population genomics of the Viking world. Nature, 585(7825), 390-396. https://doi.org/10.1038/s41586-020-2225-9
+
+## Correction
+
+- **2026-12-21 · A28** Specified DS on the VCF import command.
+- **2026-12-21 · A51** Separated INFO posterior uncertainty from dosage variance ratios.
+- **2026-12-21** Added spacing so Markdown renders the intended lists.

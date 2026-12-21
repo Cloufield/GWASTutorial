@@ -42,6 +42,7 @@ In case-control GWAS, standard logistic regression assumes that the test statist
 
 !!! warning "Consequences of case-control imbalance"
     When case-control ratios are highly unbalanced, standard logistic regression can produce:
+
     - **Inflated test statistics**: P-values that are too small (anti-conservative)
     - **Biased effect estimates**: Maximum likelihood estimates may be biased or infinite
     - **Type I error inflation**: False positive rate higher than expected
@@ -49,10 +50,12 @@ In case-control GWAS, standard logistic regression assumes that the test statist
 
 !!! example "Example of case-control imbalance"
     Consider a study with:
+
     - 1,000 cases and 10,000 controls (1:10 ratio)
     - Testing a rare variant with MAF = 0.001
     
     In this scenario:
+
     - Expected number of minor alleles in cases: ~2 (1,000 × 0.001 × 2)
     - Expected number of minor alleles in controls: ~20 (10,000 × 0.001 × 2)
     - Standard logistic regression may fail or produce unreliable p-values due to the small number of carriers in cases
@@ -67,26 +70,24 @@ Standard logistic regression uses the **score test** or **Wald test**, which rel
 $$Z = \frac{\hat{\beta}}{SE(\hat{\beta})} \sim N(0, 1)$$
 
 This approximation works well when:
+
 - Sample sizes are large
 - Case-control ratio is balanced (close to 1:1)
 - Variant frequency is not too rare
 
 However, when these conditions are violated, the normal approximation becomes inaccurate, leading to:
+
 - **Sparse data**: Few carriers in the smaller group
 - **Boundary effects**: Estimates near the boundary of the parameter space
 - **Non-normal distributions**: The test statistic distribution deviates from normal
 
 !!! info "Mathematical intuition"
-    The score test statistic for logistic regression is:
-    
-    $$S = \frac{\sum_{i=1}^{n} (y_i - \hat{\mu}_i) G_i}{\sqrt{\sum_{i=1}^{n} \hat{\mu}_i(1-\hat{\mu}_i) G_i^2}}$$
-    
-    where:
-    - $y_i$ is the phenotype (0 or 1)
-    - $\hat{\mu}_i$ is the fitted probability under the null
-    - $G_i$ is the genotype (0, 1, or 2)
-    
-    When case-control ratios are unbalanced and variants are rare, the denominator can be very small, and the distribution of $S$ may not be well-approximated by a normal distribution.
+    For independent observations fit the null logistic model with full-rank covariate matrix $X$ including an intercept. Set $W=\mathrm{diag}(\hat\mu_i(1-\hat\mu_i))$ and residualize dosage $G$ on this scale.
+
+    $$\tilde G=G-X(X^\top W X)^{-1}X^\top W G,\qquad
+    S=\frac{\tilde G^\top(y-\hat\mu)}{\sqrt{\tilde G^\top W\tilde G}}.$$
+
+    At the null MLE, $X^\top(y-\hat\mu)=0$, so the raw dosage gives the same numerator. The variance must still account for covariate estimation. Skip a zero-variance residual. Sparse or unbalanced data can give inaccurate normal tails.
 
 ---
 
@@ -99,6 +100,7 @@ However, when these conditions are violated, the normal approximation becomes in
 ### Overview
 
 **Saddlepoint approximation (SPA)** is a method for approximating the distribution of a random variable by inverting its moment-generating function (MGF). Unlike normal approximation, SPA can provide accurate tail probabilities even when:
+
 - Sample sizes are small
 - Data are sparse
 - The distribution is skewed or has heavy tails
@@ -107,6 +109,7 @@ SAIGE uses SPA to calculate accurate p-values for the score test statistic in lo
 
 !!! info "Key advantage of SPA"
     SPA provides **second-order accuracy** (relative error $O(n^{-1})$) compared to normal approximation (relative error $O(n^{-1/2})$), making it particularly useful for:
+
     - Rare variants (MAF < 0.01)
     - Unbalanced case-control ratios
     - Small effective sample sizes
@@ -120,32 +123,33 @@ The saddlepoint approximation method works as follows:
 
 1. **Moment-generating function (MGF)**: For a random variable $X$, the MGF is:
    
-   $$M_X(t) = E[e^{tX}]$$
+    $$M_X(t) = E[e^{tX}]$$
 
 2. **Cumulant-generating function (CGF)**: The natural logarithm of the MGF:
    
-   $$K_X(t) = \log M_X(t)$$
+    $$K_X(t) = \log M_X(t)$$
 
 3. **Saddlepoint equation**: The saddlepoint $\hat{t}$ is found by solving:
    
-   $$K'_X(\hat{t}) = x$$
+    $$K'_X(\hat{t}) = x$$
    
-   where $K'_X(t)$ is the first derivative of the CGF.
+    where $K'_X(t)$ is the first derivative of the CGF.
 
 4. **Saddlepoint approximation**: The probability density function (PDF) is approximated as:
    
-   $$f_X(x) \approx \frac{1}{\sqrt{2\pi K''_X(\hat{t})}} \exp\{K_X(\hat{t}) - \hat{t}x\}$$
+    $$f_X(x) \approx \frac{1}{\sqrt{2\pi K''_X(\hat{t})}} \exp\{K_X(\hat{t}) - \hat{t}x\}$$
    
-   where $K''_X(\hat{t})$ is the second derivative of the CGF evaluated at the saddlepoint.
+    where $K''_X(\hat{t})$ is the second derivative of the CGF evaluated at the saddlepoint.
 
 5. **Tail probability**: The cumulative distribution function (CDF) can be approximated using:
    
-   $$P(X \leq x) \approx \Phi(w) + \phi(w)\left(\frac{1}{w} - \frac{1}{v}\right)$$
+    $$P(X \leq x) \approx \Phi(w) + \phi(w)\left(\frac{1}{w} - \frac{1}{v}\right)$$
    
-   where:
-   - $w = \text{sign}(\hat{t})\sqrt{2[\hat{t}x - K_X(\hat{t})]}$
-   - $v = \hat{t}\sqrt{K''_X(\hat{t})}$
-   - $\Phi$ and $\phi$ are the standard normal CDF and PDF, respectively
+    where:
+
+    - $w = \text{sign}(\hat{t})\sqrt{2[\hat{t}x - K_X(\hat{t})]}$
+    - $v = \hat{t}\sqrt{K''_X(\hat{t})}$
+    - $\Phi$ and $\phi$ are the standard normal CDF and PDF, respectively
 
 !!! note "Why it's called 'saddlepoint'"
     The method is named "saddlepoint" because the point $\hat{t}$ where $K'_X(\hat{t}) = x$ corresponds to a saddle point in the complex plane when extending the CGF to complex values. This point provides the best approximation for the tail probability.
@@ -155,9 +159,7 @@ The saddlepoint approximation method works as follows:
 
 ### Application to GWAS
 
-In the context of GWAS with logistic regression, SAIGE applies SPA to the score test statistic:
-
-$$S = \frac{\sum_{i=1}^{n} (y_i - \hat{\mu}_i) G_i}{\sqrt{\sum_{i=1}^{n} \hat{\mu}_i(1-\hat{\mu}_i) G_i^2}}$$
+SAIGE fits a logistic mixed null model and adjusts score variance for relatedness, typically using an estimated variance ratio. The independent-observation formula above illustrates covariate adjustment. For SPA use the corresponding adjusted score and variance scale.
 
 The key steps are:
 
@@ -175,11 +177,13 @@ SAIGE accounts for genetic relatedness through the random effects $u_i$ in the G
 $$Var(\mathbf{u}) = \sigma_g^2 \mathbf{K}$$
 
 where $\mathbf{K}$ is the $N \times N$ genetic relationship matrix (GRM). This can be:
+
 - **Full GRM**: Computed from all variants (memory-intensive for large samples)
 - **Sparse GRM**: Computed from a subset of variants with pruning (more memory-efficient)
 
 !!! info "Sparse GRM in SAIGE"
     SAIGE can use a sparse GRM by:
+
     1. LD-pruning variants (e.g., $r^2 < 0.1$)
     2. Computing GRM from pruned variants
     3. Setting small entries to zero (sparsification)
@@ -257,3 +261,8 @@ SAIGE Step 2 output typically includes:
 - **SAIGE Documentation**: [https://saigegit.github.io/SAIGE-doc/](https://saigegit.github.io/SAIGE-doc/)
 - **SAIGE GitHub**: [https://github.com/weizhouUMICH/SAIGE](https://github.com/weizhouUMICH/SAIGE)
 - **Contact**: saige.genetics@gmail.com
+
+## Correction
+
+- **2026-12-21 · A31** Projected genotype scores off fitted covariates.
+- **2026-12-21** Added spacing so Markdown renders the intended lists.

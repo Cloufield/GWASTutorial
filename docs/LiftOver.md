@@ -81,6 +81,7 @@ chr2    5000    5001    rs789
 ```
 
 Columns:
+
 1. Chromosome name
 2. Start position (0-based)
 3. End position (0-based, exclusive)
@@ -88,6 +89,7 @@ Columns:
 
 !!! warning "Coordinate System"
     BED format is **0-based**. If your coordinates are **1-based** (e.g., from VCF or sumstats), convert them first:
+
     - 1-based position `N` → BED start: `N-1`, BED end: `N`
 
 ---
@@ -237,3 +239,7 @@ liftOver -minMatch=0.95 input.bed chain_file.chain.gz output.bed unmapped.bed
   http://hgdownload.soe.ucsc.edu/admin/exe/
 - UCSC Genome Browser: **liftOver tool**  
   https://genome.ucsc.edu/cgi-bin/hgLiftOver
+
+## Correction
+
+- **2026-12-21** Added spacing so Markdown renders the intended lists.

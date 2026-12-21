@@ -1,35 +1,119 @@
-/*
- * In-page outline: use **On this page** + [TOC] in chapter README / docs.
- * Renders as .md-typeset > div.toc (MkDocs toc extension). Material’s right
- * sidebar TOC is separate.
- */
-.md-typeset p:has(+ div.toc) {
-  margin: 0.6rem 0 0.2rem;
-  font-size: 0.82rem;
+/* Only the outline in the article. The theme owns both sidebar navigations. */
+.md-typeset > hr:has(+ .chapter-outline),
+.md-typeset > .chapter-outline + hr {
+  display: none;
+}
+
+.md-typeset > details.chapter-outline {
+  margin: 1rem 0 1.2rem;
+  padding: 0;
+  border: 0;
+  border-block: 1px solid var(--md-default-fg-color--lightest);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--md-default-fg-color);
+  font-size: 1em;
+  line-height: 1.45;
+}
+
+.md-typeset > details.chapter-outline > summary {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  min-height: 46px;
+  padding: .6rem .1rem;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  font-size: 1em;
   font-weight: 600;
-  letter-spacing: 0.02em;
-  color: var(--md-default-fg-color--light);
+  color: inherit;
+  cursor: pointer;
 }
 
-.md-typeset > div.toc {
-  margin: 0.75rem 0 1.25rem;
-  padding: 0.6rem 0.85rem 0.5rem;
-  border: 1px solid var(--md-typeset-table-color);
-  border-radius: 0.4rem;
-  background-color: color-mix(in srgb, var(--md-primary-fg-color) 6%, transparent);
+.md-typeset > details.chapter-outline > summary::before,
+.md-typeset > details.chapter-outline > summary::after {
+  position: static;
+  margin: 0;
+  background-color: currentColor;
+  width: .95rem;
+  height: .95rem;
+  flex: none;
 }
 
-.md-typeset > div.toc > ul {
-  margin: 0.35em 0 0;
+.md-typeset > details.chapter-outline > summary::before {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M8 5h13M8 12h13M8 19h13M3 5h.3M3 12h.3M3 19h.3'/%3E%3C/svg%3E");
 }
 
-.md-typeset > div.toc ul {
+.md-typeset > details.chapter-outline > summary::after {
+  margin-inline-start: auto;
+  transform: rotate(90deg);
+}
+
+.md-typeset > details.chapter-outline[open] > summary::after {
+  transform: rotate(-90deg);
+}
+
+.md-typeset .chapter-outline .toc {
+  counter-reset: section;
+  padding: 0 0 .55rem;
+}
+
+.md-typeset .chapter-outline .toc :is(ul, li) {
+  margin: 0;
+  padding: 0;
   list-style: none;
-  padding-left: 0.6em;
 }
 
-.md-typeset > div.toc li {
-  margin-bottom: 0.25em;
+/* The first top-level link repeats the article heading. Other H1s are sections. */
+.md-typeset .chapter-outline .toc > ul > li:first-child > a {
+  display: none;
+}
+
+.md-typeset .chapter-outline .toc a {
+  display: flex;
+  align-items: baseline;
+  padding: .29rem .1rem;
+  color: inherit;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.md-typeset .chapter-outline .toc a::before {
+  counter-increment: section;
+  content: counter(section, decimal-leading-zero);
+  flex: 0 0 1.55rem;
+  color: var(--md-default-fg-color--light);
+  font-size: .86em;
+  font-variant-numeric: tabular-nums;
+}
+
+.md-typeset .chapter-outline .toc ul ul ul {
+  margin: .05rem 0 .25rem 1.65rem;
+  padding-inline-start: .8rem;
+  border-inline-start: 1px solid var(--md-default-fg-color--lighter);
+  color: var(--md-default-fg-color--light);
+  font-size: .94em;
+}
+
+.md-typeset .chapter-outline .toc ul ul ul a::before {
+  content: none;
+}
+
+.md-typeset > details.chapter-outline :is(summary, .toc a):is(:hover, :focus-visible) {
+  color: var(--md-typeset-a-color);
+}
+
+.md-typeset > details.chapter-outline :is(summary, .toc a):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+}
+
+@media (pointer: coarse) {
+  .md-typeset .chapter-outline .toc a {
+    padding-block: .55rem;
+  }
 }
 
 img{
@@ -42,6 +126,7 @@ margin-right: auto;
 
 /* Table theming (header tint, zebra rows); no outer “card” — sits flush on page */
 :root {
+    --gwt-radius: .3rem;
     --gwt-table-header-bg: #e8efff;
     --gwt-table-zebra: rgba(37, 99, 235, 0.04);
 }
@@ -61,9 +146,11 @@ margin-right: auto;
     line-height: 1.3;
 }
 
-/* Same outer radius as Material admonitions: .md-typeset .admonition { border-radius: .4rem } */
-.md-typeset .md-typeset__scrollwrap {
-    border-radius: 0.4rem;
+/* Round the actual table, including cell backgrounds. Leave wide tables scrollable. */
+.md-typeset table,
+.md-typeset table:not([class]) {
+    border-radius: var(--gwt-radius);
+    clip-path: inset(0 round var(--gwt-radius));
 }
 
 /* Scrollwrap uses negative side margins; Material pads .md-typeset__table so cell edges
@@ -94,7 +181,7 @@ margin-right: auto;
     font-size: clamp(0.65rem, 0.45vw + 0.6rem, 0.78rem);
     letter-spacing: -0.01em;
     border-spacing: 0;
-    border-collapse: collapse;
+    border-collapse: separate;
     margin: 0;
 }
 
@@ -125,6 +212,10 @@ margin-right: auto;
     overflow-wrap: break-word;
     word-break: normal;
     hyphens: manual;
+}
+
+.md-typeset table:not([class]) thead tr:first-child th {
+    border-top: 0;
 }
 
 .md-typeset table:not([class]) thead th[aria-sort="ascending"],
@@ -264,3 +355,412 @@ margin-right: auto;
 body[data-keyterms-hover-enabled="0"] #keyterms-hover-tooltip {
     opacity: 0 !important;
 }
+
+/* Correction 2026-12-21 Compact, numbered chapter outlines with theme-aware focus and hover styles. */
+
+/* Three connected questions on the tutorial guide. */
+.md-typeset .gwas-intro {
+  clear: both;
+  counter-reset: question;
+  --marker: 2.35em;
+  --gutter: calc(var(--marker) + 1.2em);
+  --accent: #1765b4;
+  margin-block: 2em;
+  line-height: 1.6;
+}
+
+.gwas-intro > div {
+  position: relative;
+  counter-increment: question;
+  padding-inline-start: var(--gutter);
+}
+
+.gwas-intro > div:not(:last-child) {
+  padding-bottom: 2.2em;
+}
+
+.gwas-intro > div:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  inset: calc(var(--marker) + .35em) auto .35em calc(var(--marker) / 2);
+  border-inline-start: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
+}
+
+.gwas-intro > div::before {
+  content: counter(question, decimal-leading-zero);
+  position: absolute;
+  inset: 0 auto auto 0;
+  display: grid;
+  place-items: center;
+  width: var(--marker);
+  height: var(--marker);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--accent) 9%, var(--md-default-bg-color));
+  color: var(--accent);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.md-typeset .gwas-intro h2 {
+  margin: 0;
+  padding-top: .13em;
+  font-size: 1.46em;
+  font-weight: 600;
+  text-wrap: balance;
+}
+
+.md-typeset .gwas-intro p {
+  margin: .52em 0 0;
+  text-wrap: pretty;
+}
+
+.gwas-intro img {
+  width: 100%;
+  aspect-ratio: 3 / 1;
+  cursor: zoom-in;
+}
+
+@media (min-width: 42em) {
+  .gwas-intro > div:first-child {
+    display: grid;
+    grid-template-columns: 3fr 2fr;
+    column-gap: 1.25em;
+  }
+
+  .md-typeset .gwas-intro > div:first-child p:has(img) {
+    grid-column: 2;
+    grid-row: 1 / 3;
+    align-self: center;
+    margin: 0;
+  }
+}
+
+@media (max-width: 34em) {
+  .md-typeset .gwas-intro {
+    --marker: 2em;
+    --gutter: 2.8em;
+  }
+
+  .md-typeset .gwas-intro h2 {
+    font-size: 1.28em;
+  }
+}
+
+/* Correction 2026-12-21 Connect the opening questions and adapt the word cloud to narrow screens. */
+
+/* The tutorial guide uses a grouped directory, separate from sortable data tables. */
+.md-typeset .course-index {
+  --index-accent: #1765b4;
+  --index-rule: color-mix(in srgb, var(--md-default-fg-color) 11%, transparent);
+  margin-block: 1.6em 2em;
+}
+
+.md-typeset .course-index h3,
+.md-typeset .gwas-map > :is(p, div) {
+  border-radius: var(--gwt-radius);
+}
+
+.md-typeset .course-index h3 {
+  display: flex;
+  align-items: center;
+  gap: .6em;
+  margin: 1.5em 0 .2em;
+  padding: .58em .8em;
+  background: color-mix(in srgb, var(--index-accent) 7%, transparent);
+  color: var(--md-default-fg-color);
+  font-size: 1.13em;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.course-index h3::before {
+  content: "";
+  height: 1em;
+  width: .2em;
+  border-radius: .1em;
+  background: var(--index-accent);
+}
+
+.md-typeset .course-index ul,
+.md-typeset .course-index li {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.md-typeset .course-index li {
+  display: grid;
+  grid-template-columns: 32% 1fr;
+  column-gap: 1.5em;
+  padding: .88em .95em;
+  line-height: 1.5;
+  color: color-mix(in srgb, var(--md-default-fg-color) 86%, transparent);
+  text-wrap: pretty;
+}
+
+.course-index li + li {
+  border-block-start: 1px solid var(--index-rule);
+}
+
+.course-index li > br {
+  display: none;
+}
+
+.md-typeset .course-index li > a {
+  place-self: start;
+  color: var(--index-accent);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.md-typeset .course-index li > a:is(:hover, :focus-visible) {
+  text-decoration: underline;
+  text-underline-offset: .18em;
+}
+
+.course-index li:is(:hover, :focus-within) {
+  background: color-mix(in srgb, var(--index-accent) 4%, transparent);
+}
+
+@media (max-width: 38em) {
+  .md-typeset .course-index li {
+    grid-template-columns: 1fr;
+    gap: .3em;
+    padding-inline: .6em;
+  }
+
+  .md-typeset .course-index li > a {
+    font-size: 1.07em;
+  }
+}
+
+[data-md-color-scheme="slate"] .course-index {
+  --index-accent: #8bbcff;
+}
+
+/* Correction 2026-12-21 Give the homepage contents two columns and stack each topic above its description on small screens. */
+
+/* Keep the original course diagram's flat bands and three connected stages. */
+.md-typeset .gwas-map {
+  --gap: 1em;
+  --tile: #e4edf6;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .65em var(--gap);
+  margin: 1em 0 2em;
+  color: #101820;
+  line-height: 1.2;
+  text-align: center;
+  font-weight: 600;
+}
+
+.md-typeset .gwas-map :is(p, ul),
+.md-typeset .gwas-map > div ul > li {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.md-typeset .gwas-map a {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  color: inherit;
+  text-decoration: none;
+  text-wrap: balance;
+}
+
+.md-typeset .gwas-map p {
+  font-size: 1.32em;
+  font-weight: 700;
+}
+
+.gwas-map > p {
+  grid-column: 1 / -1;
+  background: #fce6a4;
+}
+
+.gwas-map > p:last-child {
+  background: #c9e2bc;
+}
+
+.gwas-map > p > a {
+  padding: 1.05em .5em;
+}
+
+.gwas-map > div {
+  position: relative;
+  background: #c3d8eb;
+  padding-inline: 9%;
+}
+
+.gwas-map strong a {
+  padding-block: .53em;
+}
+
+.md-typeset .gwas-map ul {
+  display: grid;
+  grid-template-rows: repeat(4, 3em);
+  gap: .55em;
+}
+
+.gwas-map li a {
+  background: var(--tile);
+  border-radius: .2rem;
+  padding: .2em;
+}
+
+.gwas-map > div::after {
+  content: "…";
+  display: block;
+  line-height: 1.3;
+  padding-bottom: .3em;
+}
+
+.gwas-map > div:not(:last-of-type)::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: calc(50% - 1.6em) auto auto calc(100% - .65em);
+  width: calc(var(--gap) + 1.3em);
+  height: 3.2em;
+  background: var(--tile);
+  clip-path: polygon(0 27%, 55% 27%, 55% 0, 100% 50%, 55% 100%, 55% 73%, 0 73%);
+  pointer-events: none;
+}
+
+.md-typeset .gwas-map a:is(:hover, :focus-visible) {
+  text-decoration: underline;
+  text-underline-offset: .15em;
+}
+
+@media (max-width: 36em) {
+  .md-typeset .gwas-map {
+    grid-template-columns: 1fr;
+  }
+
+  .gwas-map > div {
+    padding-inline: .7em;
+  }
+
+  .md-typeset .gwas-map ul {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: repeat(2, 3.2em);
+  }
+
+  .gwas-map > div:not(:last-of-type)::before {
+    display: none;
+  }
+
+  .gwas-map > p > a {
+    padding-block: .7em;
+  }
+}
+
+/* Correction 2026-12-21 Restore the original yellow, blue and green blocks and retain chapter links. */
+/* Correction 2026-12-21 Match the map corners to the category headings with a smaller radius for nested links. */
+
+/* Reading lists combine short metadata with long citations and URLs. */
+.md-typeset .reading-list .md-typeset__scrollwrap {
+  margin-inline: 0;
+}
+
+.md-typeset .reading-list .md-typeset__table {
+  padding-inline: 0;
+}
+
+.md-typeset .reading-list table:not([class]) {
+  table-layout: fixed;
+  width: 100%;
+  font-size: 1em;
+  line-height: 1.48;
+}
+
+.md-typeset .reading-list table:not([class]) :is(th, td) {
+  min-width: 0;
+  padding: .65em .6em;
+  overflow-wrap: anywhere;
+}
+
+.md-typeset .reading-list td a {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.reading-list th:first-child:not(:nth-last-child(2)) {
+  width: 4.5em;
+}
+
+.reading-list th:nth-child(3):last-child,
+.reading-list #core-gwas-overview + * th:nth-child(3),
+.reading-list h2[id^="gwas-milestone-reviews"] + * th:last-child {
+  width: 6.4em;
+}
+
+.reading-list #textbooks + * th:nth-child(2),
+.reading-list .reading-jp th:nth-child(2) {
+  width: 21%;
+}
+
+.reading-list #core-gwas-overview + * th:last-child {
+  width: 35%;
+}
+
+.reading-list .reading-jp th:last-child {
+  width: auto;
+}
+
+.reading-list h2[id^="gwas-milestone-reviews"] + * th:nth-child(2) {
+  width: 7em;
+}
+
+/* Keep the headings available to screen readers when rows stack. */
+@media (max-width: 43em) {
+  .md-typeset .reading-list table:not([class]) {
+    display: block;
+  }
+
+  .reading-list thead {
+    display: block;
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+
+  .reading-list tbody,
+  .reading-list tr,
+  .reading-list td {
+    display: block;
+    width: 100%;
+  }
+
+  .md-typeset .reading-list table:not([class]) tbody tr {
+    padding: .8em;
+    border-top: 1px solid var(--md-typeset-table-color);
+  }
+
+  .md-typeset .reading-list table:not([class]) td {
+    padding: 0;
+    border: 0;
+  }
+
+  .reading-list td + td {
+    margin-top: .35em;
+  }
+
+  .reading-list td:first-child {
+    font-weight: 600;
+  }
+
+  .reading-list :is(#textbooks, #core-gwas-overview) + * td:last-child::before {
+    content: "Why recommended";
+    display: block;
+    margin-top: .55em;
+    font-weight: 600;
+  }
+}
+
+/* Correction 2026-12-21 Keep all reading columns in view and stack entries on small screens. */
+/* Correction 2026-12-21 Share one corner radius across article tables and the homepage map. */

@@ -1,10 +1,6 @@
 #!/bin/bash
-# Module: 16_mendelian_randomization | Script: download_sumstats.sh
-# Step: download_sumstats
-
 set -euo pipefail
 cd "$(dirname "$0")"
+python3 ../scripts/prepare_data.py mr "$@"
 
-wget -O bbj_t2d.zip https://pheweb.jp/download/T2D
-unzip bbj_t2d.zip
-wget -O koges_bmi.txt.gz https://koges.leelabsg.org/download/KoGES_BMI
+# Correction 2026-12-21 Validate local inputs first and support --offline.

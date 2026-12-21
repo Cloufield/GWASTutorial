@@ -3,13 +3,17 @@
 ---
 
 
+<div class="reading-list" markdown="1">
+
 ## Textbooks
 
 |Year| Category | Reference | Why recommended |
 |-|-|-|-|
-|2020|Statistical Genetics|An Introduction to Statistical Genetic Data Analysis By Melinda C. Mills, Nicola Barban and Felix C. Tropf https://mitpress.mit.edu/books/introduction-statistical-genetic-data-analysis|A **gentle textbook** on genetic data and study design (including GWAS-style work and polygenic scores) for readers who want words and examples, not only equations.|
-|2019|Statistical Genetics|Handbook of Statistical Genomics: Fourth Edition https://onlinelibrary.wiley.com/doi/book/10.1002/9781119487845|A **broad reference** many chapters by experts—handy when you need depth on a specific method (association, relatedness, sequencing, etc.) beyond one short tutorial.|
-|2009|Statistical Analysis and Machine Learning|The Elements of Statistical Learning: Data Mining, Inference, and Prediction, Second Edition (Springer Series in Statistics). Trevor Hastie, Robert Tibshirani, Jerome Friedman. https://hastie.su.domains/ElemStatLearn/ (PDF book is available)|**Core statistics and prediction** (regression, cross-validation, shrinkage, trees)—not genetics-only.|
+|2025|Quantitative Genetics|Walsh, B., Visscher, P. M., & Lynch, M. (Eds.). [*Genetics and Analysis of Quantitative Traits: Foundations*](https://academic.oup.com/book/61725), 2nd ed. Oxford University Press.|Builds the theory behind **genetic variation and trait mapping**. Start with Chapter 20 on association mapping to connect the theory to GWAS.|
+|2025|Statistical Learning in Genetics|Sorensen, D. [*Statistical Learning in Genetics: An Introduction Using R*](https://link.springer.com/book/10.1007/978-3-031-86274-8), 2nd ed. Springer.|Uses **worked R examples** to compare frequentist and Bayesian approaches to trait prediction and explore how to control false discoveries.|
+|2020|Statistical Genetics|[*An Introduction to Statistical Genetic Data Analysis*](https://mitpress.mit.edu/books/introduction-statistical-genetic-data-analysis) By Melinda C. Mills, Nicola Barban and Felix C. Tropf|A **gentle textbook** on genetic data and study design (including GWAS-style work and polygenic scores) for readers who want words and examples, not only equations.|
+|2019|Statistical Genetics|[*Handbook of Statistical Genomics: Fourth Edition*](https://onlinelibrary.wiley.com/doi/book/10.1002/9781119487845)|A **broad reference** many chapters by experts—handy when you need depth on a specific method (association, relatedness, sequencing, etc.) beyond one short tutorial.|
+|2009|Statistical Analysis and Machine Learning|[*The Elements of Statistical Learning: Data Mining, Inference, and Prediction, Second Edition*](https://hastie.su.domains/ElemStatLearn/) (Springer Series in Statistics). Trevor Hastie, Robert Tibshirani, Jerome Friedman. (PDF book is available)|**Core statistics and prediction** (regression, cross-validation, shrinkage, trees)—not genetics-only.|
 
 ---
 
@@ -32,10 +36,13 @@
 ---
 
 
-## GWAS milestone reviews (5-, 10-, and 15-year perspectives)
+<a id="gwas-milestone-reviews-5-10-and-15-year-perspectives"></a>
+
+## GWAS milestone reviews (5-, 10-, 15-, and 20-year perspectives)
 
 |Year| Milestone | Reference | Link|
 |-|-|-|-|
+|2025|20 years|Huang, J., McLean, G. R., & Franke, A. (2025). *Twenty years of genome-wide association studies: Health translation challenges and AI opportunities*. **European Journal of Human Genetics**, 33, 1579–1584.|[Journal](https://www.nature.com/articles/s41431-025-01951-5)|
 |2023|15 years|Abdellaoui, A., Yengo, L., Verweij, K. J., & Visscher, P. M. (2023). *15 years of GWAS discovery: Realizing the promise*. **The American Journal of Human Genetics**, 110(2), 179–194.|[PubMed](https://pubmed.ncbi.nlm.nih.gov/36634672/)|
 |2017|10 years|Visscher, P. M., Wray, N. R., Zhang, Q., Sklar, P., McCarthy, M. I., Brown, M. A., & Yang, J. (2017). *10 years of GWAS discovery: biology, function, and translation*. **The American Journal of Human Genetics**, 101(1), 5–22.|[PubMed](https://pubmed.ncbi.nlm.nih.gov/28686856/)|
 |2012|5 years|Visscher, P. M., Brown, M. A., McCarthy, M. I., & Yang, J. (2012). *Five years of GWAS discovery*. **The American Journal of Human Genetics**, 90(1), 7–24.|[PubMed](https://pubmed.ncbi.nlm.nih.gov/22243964/)|
@@ -47,6 +54,17 @@
 
 ---
 
+
+### AI and Statistical Genetics
+
+Start with Brandes for an overview of how AI connects genetic variation to phenotypes. Then read Engelhardt et al. to compare statistical and machine learning methods for mapping molecular traits.
+
+|Year| Reference | Link|
+|-|-|-|
+|2026|Brandes, N. (2026). *Artificial Intelligence in Human Genetics*. **Annual Review of Genomics and Human Genetics**, 27, 183–204.|[Journal](https://doi.org/10.1146/annurev-genom-111124-032550)|
+|2026|Engelhardt, B. E., Weinstock, J. S., Nyquist, S. K., & Battle, A. (2026). *Machine learning and statistical methods for molecular quantitative trait loci*. **Nature Reviews Genetics**.|[Journal](https://www.nature.com/articles/s41576-026-00990-y)|
+
+---
 
 ### Population structure and stratification
 
@@ -129,7 +147,7 @@
 
 |Year| Reference | Link|
 |-|-|-|
-|2025|Li, Z., & Zhou, X. (2025). *Towards improved fine-mapping of candidate causal variants*. **Nature Reviews Genetics** (advance online publication).|[PubMed](https://pubmed.ncbi.nlm.nih.gov/40721533/)|
+|2025|Li, Z., & Zhou, X. (2025). *Towards improved fine-mapping of candidate causal variants*. **Nature Reviews Genetics**, 26(12), 847–861.|[PubMed](https://pubmed.ncbi.nlm.nih.gov/40721533/) · [Journal](https://www.nature.com/articles/s41576-025-00869-4)|
 |2023|王 青波. *ゲノムワイド関連解析のその先へ：統計的 fine-mapping の基礎と発展*. **JSBi Bioinformatics Review**, 4(1), 35–51.|[J-STAGE](https://www.jstage.jst.go.jp/article/jsbibr/4/1/4_jsbibr.2023.primer4/_html/-char/ja)|
 |2018|Schaid, D. J., Chen, W., & Larson, N. B. (2018). *From genome-wide associations to candidate causal variants by statistical fine-mapping*. **Nature Reviews Genetics**, 19(8), 491–504.|[PubMed](https://pubmed.ncbi.nlm.nih.gov/29844615/)|
 
@@ -164,6 +182,7 @@
 
 |Year| Reference | Link|
 |-|-|-|
+|2026|Karhunen, V., Woolf, B., Bhatnagar, P., Gill, D., & Burgess, S. (2026). *Integrating genetic data with biological insight: A practical guide to cis-Mendelian randomization*. **The American Journal of Human Genetics**, 113(5), 900–914.|[PubMed](https://pubmed.ncbi.nlm.nih.gov/41966688/) · [Journal](https://doi.org/10.1016/j.ajhg.2026.03.011)|
 |2022|Sanderson, E., Glymour, M. M., Holmes, M. V., Kang, H., Morrison, J., Munafò, M. R., … & Davey Smith, G. (2022). *Mendelian randomization*. **Nature Reviews Methods Primers**, 2(1), 1–21.|[Journal](https://www.nature.com/articles/s43586-022-00246-9)|
 
 ---
@@ -214,6 +233,14 @@
 
 
 
+### Sex chromosomes
+
+|Year| Reference | Link|
+|-|-|-|
+|2026|Bensberg, M., Johnson, A. W., Kubinski, H. C., Chaturvedula, M., & San Roman, A. K. (2026). *Human Sex Chromosome Biology in the Genomic Era*. **Annual Review of Genomics and Human Genetics**, 27, 43–72.|[Journal](https://doi.org/10.1146/annurev-genom-020525-014813)|
+
+---
+
 ### Ancestral diversity
 
 |Year| Reference | Link|
@@ -237,6 +264,8 @@
 ---
 
 
+<div class="reading-jp" markdown="1">
+
 ## 和文
 
 |Year| Category | Reference|
@@ -250,3 +279,9 @@
 |1992|統計解析（と少し機械学習）|自然科学の統計学 (基礎統計学) 単行本 – 1992/8/1 東京大学教養学部統計学教室 (編集)|
 |1991|統計解析（と少し機械学習）|統計学入門 (基礎統計学Ⅰ) 単行本 – 1991/7/9 東京大学教養学部統計学教室 (編集)|
 |~|遺伝統計学全般 （基礎から発展まで）|遺伝子医学 シリーズ企画 Statistical Genetics　〈遺伝統計学の基礎〉 - 鎌谷 洋一郎 + α|
+
+</div>
+</div>
+
+<!-- Correction 2026-12-21: Added two textbooks and five reviews. Updated the volume, issue and pages for Li and Zhou (2025). -->
+<!-- Correction 2026-12-21 Linked textbook titles and kept recommendations readable on narrow screens. -->

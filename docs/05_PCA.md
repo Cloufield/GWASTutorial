@@ -57,7 +57,7 @@ PCA aims to find the **orthogonal directions of maximum variance** and project t
 
 Genotype PCs are often included in the association tests to correct for population stratification. 
 Here, usually, the data we use is the genotype matrix from the SNP array, and the covariance matrix used in PCA calculation is called **genetic relationship matrix (GRM)**.
-GRM is first estimated using independent common SNPs and then PCA calculation is applied to this matrix to generate **eigenvectors** and **eigenvalues**. 
+GRM is first estimated using LD-pruned common SNPs and then PCA calculation is applied to this matrix to generate **eigenvectors** and **eigenvalues**.
 Finally, the top $k$ eigenvectors with the largest eigenvalues are used to project the original genotypes into a new feature subspace, which has much fewer dimensions than the original one (dimension reduction).
 
 !!! info "Genetic relationship matrix (GRM)"
@@ -65,9 +65,7 @@ Finally, the top $k$ eigenvectors with the largest eigenvalues are used to proje
     
     Citation: Yang, J., Lee, S. H., Goddard, M. E., & Visscher, P. M. (2011). GCTA: a tool for genome-wide complex trait analysis. The American Journal of Human Genetics, 88(1), 76-82.
     
-PCA is by far the most commonly used dimension reduction approach used in population genetics which could identify the difference in ancestry among the sample individuals. 
-The population outliers should be excluded from the samples used in GWAS to avoid bias caused by population stratification. 
-For GWAS, we also need to include top PCs to adjust for the population stratification.
+PCA can reveal ancestry structure as well as batch effects, relatives or errors. Investigate outliers before deciding on inclusion. Define the target population and exclusion criteria in advance, report counts, and compare stratified or joint models with appropriate covariates. Check residual confounding and representation.
 
 Please read the following paper on how we apply PCA to genetic data:
 Price, A., Patterson, N., Plenge, R. et al. Principal components analysis corrects for stratification in genome-wide association studies. Nat Genet 38, 904–909 (2006). https://doi.org/10.1038/ng1847 https://www.nature.com/articles/ng1847
@@ -85,12 +83,12 @@ So before association analysis, we will learn how to run PCA analysis first.
 
 !!! note "Required data and tools"
 
-    - **Data: Genotype (PLINK binary)** (`sample_data.clean`) — from [04_Data_QC](../04_Data_QC/README.md) after QC; genome build must match the high-LD list (**hg19/GRCh37** below).
+    - **Data: Genotype (PLINK binary)** (`sample_data.clean`) — from [04_Data_QC](04_Data_QC.md) after QC; genome build must match the high-LD list (**hg19/GRCh37** below).
     - **Reference: High-LD / HLA regions** (`high-ld-hg19.txt`) — BED-style list in this folder; see [Download BED-like files for high-LD or HLA regions](#download-bed-like-files-for-high-ld-or-hla-regions).
     - **Software: PLINK 1.9** (`plink`) — build the high-LD / HLA SNP set with `--make-set` and `--write-set`.
     - **Software: PLINK 2** (`plink2`) — LD pruning, KING cutoff, PCA, and projection; see [Sample script](#sample-script).
 
-    Install PLINK and obtain tutorial data via [04_Data_QC — Preparation](../04_Data_QC/README.md#preparation).
+    Install PLINK and obtain tutorial data via [04_Data_QC — Preparation](04_Data_QC.md#preparation).
 
 ---
 
@@ -104,7 +102,7 @@ For PCA, we first exclude SNPs in high-LD or HLA regions from the genotype data.
 
 ### Download BED-like files for high-LD or HLA regions
 
-You can simply copy the list of high-LD or HLA regions in genome build version(.bed format) to a text file `high-ld.txt`. 
+The GRCh37 regions below are included in `05_PCA/high-ld-hg19.txt`. The [full script](#sample-script) reads this file directly.
 
 !!! quote "High LD regions were obtained from" 
     [https://genome.sph.umich.edu/wiki/Regions_of_high_linkage_disequilibrium_(LD)](https://genome.sph.umich.edu/wiki/Regions_of_high_linkage_disequilibrium_(LD))
@@ -143,14 +141,9 @@ You can simply copy the list of high-LD or HLA regions in genome build version(.
 
 ### Create a list of SNPs in high-LD or HLA regions
 
-Next, use `high-ld.txt` to extract all SNPs that are located in the regions described in the file using the code as follows:
-    
+For the manual steps, run `cd 05_PCA` once from the repository root. Use the cleaned binary panel to build `hild.set` and stay in this directory for the remaining commands.
 
-```
-plink --file ${plinkFile} --make-set high-ld.txt --write-set --out hild
-```
-
-!!! example "Create a list of SNPs in the regions specified in `high-ld.txt` "
+!!! example "Extract SNPs in the bundled high-LD regions"
     
     ```
     plinkFile="../04_Data_QC/sample_data.clean"
@@ -190,7 +183,7 @@ For downstream analysis, we can exclude these SNPs using `--exclude hild.set`.
 
     1. LD-Pruning (https://www.cog-genomics.org/plink/2.0/ld#indep)
     2. Removing relatives from calculating PCs (usually 2-degree) (https://www.cog-genomics.org/plink/2.0/distance#king_cutoff)
-    3. Running PCA using un-related samples and independent SNPs (https://www.cog-genomics.org/plink/2.0/strat#pca)
+    3. Running PCA using unrelated samples and LD-pruned SNPs (https://www.cog-genomics.org/plink/2.0/strat#pca)
     4. Projecting to all samples (https://www.cog-genomics.org/plink/2.0/score#pca_project)
 
 !!! info "MAF filter for LD-pruning and PCA"
@@ -202,19 +195,18 @@ For downstream analysis, we can exclude these SNPs using `--exclude hild.set`.
 
 ## Sample script
 
-From the `05_PCA` folder, run the full pipeline (after [04_Data_QC](../04_Data_QC/README.md)):
+After [QC](04_Data_QC.md#sample-script), run the full pipeline from the repository root. If you are in `05_PCA`, return to the root with `cd ..` first.
 
 !!! example "Run the full pipeline"
     ```bash
-    cd 05_PCA
-    ./run_pca.sh
+    bash 05_PCA/run_pca.sh
     ```
 
-Helper script for high-LD SNP extraction only: [extract_highld.sh](extract_highld.sh).
+Helper script for high-LD SNP extraction only: [extract_highld.sh](https://github.com/cloufield/GWASTutorial/blob/main/05_PCA/extract_highld.sh).
 
-!!! example "Step-by-step commands (same as run_pca.sh)"
-    ```
-    plinkFile="" #please set this to your own path
+!!! example "Manual alternative in 05_PCA after creating hild.set"
+    ```bash
+    plinkFile="../04_Data_QC/sample_data.clean"
     outPrefix="plink_results"
     threadnum=2
     hildset="hild.set" 
@@ -241,8 +233,10 @@ Helper script for high-LD SNP extraction only: [extract_highld.sh](extract_highl
             --bfile ${plinkFile} \
             --keep ${outPrefix}.king.cutoff.in.id \
     	    --extract ${outPrefix}.prune.in \
-    	    --freq counts \
+            --maf 0.05 \
+            --freq counts \
     	    --threads ${threadnum} \
+            --seed 12345 \
             --pca approx allele-wts 10 \
             --out ${outPrefix}
     
@@ -255,6 +249,8 @@ Helper script for high-LD SNP extraction only: [extract_highld.sh](extract_highl
             --score-col-nums 7-16 \
             --out ${outPrefix}_projected
     ```
+For this small panel we fit PCs using variants with MAF ≥ 0.05 after the KING filter. Older output below used a different marker set. Check the `.eigenvec.allele` header before scoring (ID, counted allele, PC1–PC10 here in columns 2, 6, 7–16). Projection estimates scores for everyone. Use `plink_results.king.cutoff.in.id` again to restrict the association sample.
+For repeat runs, `run_pca.sh` sets `--seed 12345` and uses two threads. Save the PLINK version, logs and projected PCs with the association results. Exact values can vary across builds.
 
 !!! info "`--pca` and `--pca approx`"
     For step 3, please note that `approx` flag is only recommended for analysis of >5000 samples. (It was applied in the sample code anyway because in real analysis you usually have a much larger sample size, though the sample size of our data is just ~500)
@@ -320,10 +316,12 @@ Eventually, we will get the PCA results for all samples.
 After `run_pca.sh`, expect at least:
 
 - `hild.set` — SNPs in high-LD / HLA regions (excluded from pruning)
-- `plink_results.prune.in` — independent SNP list
+- `plink_results.prune.in` — LD-pruned SNP list
 - `plink_results.king.cutoff.in.id` — unrelated individuals for PCA fitting
 - `plink_results.eigenvec`, `plink_results.eigenvec.allele`, `plink_results.acount`
-- `plink_results_projected.sscore` — projected PCs for **all** samples (used in [06_Association_tests](../06_Association_tests/README.md))
+- `plink_results_projected.sscore` — projected PCs for **all** samples (used in [06_Association_tests](06_Association_tests.md))
+
+For your first GWAS, continue to [association testing](06_Association_tests.md#sample-script). This exercise uses the QC panel directly, so phasing and imputation are optional.
 
 ---
 
@@ -342,6 +340,7 @@ For plotting using Python:
     Note : We only used a small proportion of all available variants. This figure only very roughly shows the population structure in East Asia.
  
 Requirements:
+
 - python>3
 - numpy,pandas,seaborn,matplotlib
 - plotly (to regenerate the interactive figure above)
@@ -358,6 +357,7 @@ Requirements:
 We can also apply UMAP to the PCs to further identify the local structures. (PCA-UMAP)
 
 For more details, please check:
+
 - https://umap-learn.readthedocs.io/en/latest/index.html
 
 !!! example "An example of PCA and PCA-UMAP for population genetics"
@@ -377,3 +377,14 @@ Principal component analysis (PCA), principal component, genetic relationship ma
 - (**UMAP**) McInnes, L., Healy, J., & Melville, J. (2018). Umap: Uniform manifold approximation and projection for dimension reduction. arXiv preprint arXiv:1802.03426.
 - (**UMAP in population genetics**) Diaz-Papkovich, A., Anderson-Trocmé, L. & Gravel, S. A review of UMAP in population genetics. J Hum Genet 66, 85–91 (2021). https://doi.org/10.1038/s10038-020-00851-4 https://www.nature.com/articles/s10038-020-00851-4
 - (**king-cutoff**) Manichaikul, A., Mychaleckyj, J. C., Rich, S. S., Daly, K., Sale, M., & Chen, W. M. (2010). Robust relationship inference in genome-wide association studies. Bioinformatics, 26(22), 2867-2873.
+
+## Correction
+
+- **2026-12-21 · A06** Restricted association to the KING list and documented projection separately.
+- **2026-12-21 · A40** Made ancestry exclusions dependent on study design.
+- **2026-12-21 · B02** Repaired cross-chapter navigation in the source and site.
+- **2026-12-21 · A39, A09** Distinguished LD pruning from independence and recorded the approximate PCA seed.
+- **2026-12-21 · B02** Use chapter directories in the repository and page links in the site export.
+- **2026-12-21** Added spacing so Markdown renders the intended lists.
+- **2026-12-21** Linked the helper script to its repository file in the site export.
+- **2026-12-21** Aligned PCA paths and clarified which steps the first association test needs.

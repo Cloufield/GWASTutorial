@@ -42,6 +42,11 @@
       "id": "concept_missing_heritability",
       "kind": "Concept",
       "label": "missing heritability"
+    },
+    {
+      "id": "13_heritability.step_optional_ra_example",
+      "kind": "Step",
+      "label": "Optional RA example"
     }
   ],
   "edges": [
@@ -74,6 +79,11 @@
       "from": "13_heritability",
       "to": "concept_missing_heritability",
       "type": "defines_concept"
+    },
+    {
+      "from": "13_heritability",
+      "to": "13_heritability.step_optional_ra_example",
+      "type": "documents_step"
     }
   ]
 }

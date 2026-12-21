@@ -3,16 +3,18 @@
   "title": "Mendelian randomization",
   "type": "hands_on",
   "source_readme": "16_mendelian_randomization/README.md",
-  "primary_script": "run_mr.sh",
+  "primary_script": "download_sumstats.sh",
   "prerequisites": [
     "06_Association_tests"
   ],
   "produces": [
-    "bbj_t2d.sumstats",
+    "GCST90018706.T2D.tsv.gz",
     "koges_bmi.txt.gz"
   ],
   "tools": [
-    "twosamplemr"
+    "twosamplemr",
+    "data.table",
+    "R.utils"
   ],
   "concepts": [
     "Mendelian randomization",
@@ -32,9 +34,19 @@
       "label": "twosamplemr"
     },
     {
-      "id": "out_bbj_t2d_sumstats",
+      "id": "tool_data.table",
+      "kind": "Tool",
+      "label": "data.table"
+    },
+    {
+      "id": "tool_R.utils",
+      "kind": "Tool",
+      "label": "R.utils"
+    },
+    {
+      "id": "out_gcst90018706_t2d_tsv_gz",
       "kind": "Output",
-      "label": "bbj_t2d.sumstats"
+      "label": "GCST90018706.T2D.tsv.gz"
     },
     {
       "id": "out_koges_bmi_txt_gz",
@@ -90,11 +102,6 @@
       "id": "16_mendelian_randomization.step_extracting_instrumental_variables",
       "kind": "Step",
       "label": "Extracting instrumental variables"
-    },
-    {
-      "id": "16_mendelian_randomization.step_clumping_exposure_variables",
-      "kind": "Step",
-      "label": "Clumping exposure variables"
     },
     {
       "id": "16_mendelian_randomization.step_outcome",
@@ -160,7 +167,17 @@
     },
     {
       "from": "16_mendelian_randomization",
-      "to": "out_bbj_t2d_sumstats",
+      "to": "tool_data.table",
+      "type": "uses_tool"
+    },
+    {
+      "from": "16_mendelian_randomization",
+      "to": "tool_R.utils",
+      "type": "uses_tool"
+    },
+    {
+      "from": "16_mendelian_randomization",
+      "to": "out_gcst90018706_t2d_tsv_gz",
       "type": "produces"
     },
     {
@@ -220,11 +237,6 @@
     },
     {
       "from": "16_mendelian_randomization.step_extracting_instrumental_variables",
-      "to": "16_mendelian_randomization.step_clumping_exposure_variables",
-      "type": "documents_step"
-    },
-    {
-      "from": "16_mendelian_randomization.step_clumping_exposure_variables",
       "to": "16_mendelian_randomization.step_outcome",
       "type": "documents_step"
     },

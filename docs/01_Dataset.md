@@ -42,7 +42,7 @@ Genome build:  human_g1k_v37.fasta (hg19)
 
     - **Data: 1KG EAS PLINK binary** — included in the repo or via `download_sampledata.sh` (see [Sample script](#sample-script)).
     - **Software: PLINK** (`plink`) — processing and format conversion in this module.
-    - **Software: GCTA** (`gcta64`) — phenotype simulation ([Phenotype Simulation](#phenotype-simulation)).
+    - **Optional software: GCTA** (`gcta64`) — phenotype simulation ([Phenotype Simulation](#phenotype-simulation)).
 
 ---
 
@@ -63,16 +63,11 @@ Genome build:  human_g1k_v37.fasta (hg19)
 
 ## Download
 
-!!! note 
-    The sample dataset `1KG.EAS.auto.snp.norm.nodup.split.rare002.common015.missing.zip` has been included in `01_Dataset` when you clone the repository. There is no need to download it again if you clone this repository.
+See [Datasets & Reference Panels](datasets.md#individual-level-data) for checksums and the two simulated traits.
 
-See [Sample script](#sample-script) for `download_sampledata.sh`.
+A clone includes `1KG.EAS.auto.snp.norm.nodup.split.rare002.common015.missing.zip`. From the repository root, run `bash 01_Dataset/download_sampledata.sh --offline` with Python 3.10 or later. It checks the ZIP against the repository SHA-256, extracts the three PLINK files and stops if any existing output differs.
 
-!!! warning "Sample dataset is currently hosted on Dropbox which may not be accessible for users in certain regions."
-
-or you can manually download it from [this link](https://www.dropbox.com/scl/fi/41ep8xbdccp9xw5epim19/1KG.EAS.auto.snp.norm.nodup.split.rare002.common015.missing.zip?rlkey=tklapxwypeg79b1sx03o6ycs7&dl=1).
-
-Unzip the dataset `unzip -j 1KG.EAS.auto.snp.norm.nodup.split.rare002.common015.missing.zip`, and you will get the following files:
+If the ZIP is missing, omit `--offline` to try Dropbox with curl. If access fails or the checksum differs, move the suspect file aside and copy the original ZIP from a clean clone of the same revision into `01_Dataset/`. Retry offline. Expect these files.
 
 ```
 1KG.EAS.auto.snp.norm.nodup.split.rare002.common015.missing.bed
@@ -80,10 +75,13 @@ Unzip the dataset `unzip -j 1KG.EAS.auto.snp.norm.nodup.split.rare002.common015.
 1KG.EAS.auto.snp.norm.nodup.split.rare002.common015.missing.fam
 ```
 
+For your first GWAS, continue to [data QC](04_Data_QC.md#sample-script). Chapter 06 uses the bundled `1kgeas_binary.txt`, so you can skip phenotype simulation.
+
 ---
 
-
 ## Phenotype Simulation
+
+The [PRS exercise](10_PRS.md) uses the separate simulated trait in `t2d/1kgeas_t2d.txt`. It does not require the historical `.par` file. The original weights are omitted because their redistribution terms are unclear. For a new simulation, use weights you have permission to use and save the output under a new name. See [third-party notices](THIRD_PARTY_NOTICES.md).
 
 Phenotypes were simulated using GCTA with the 1KG EAS dataset. GCTA provides a function to simulate GWAS data based on observed genotype data.
 
@@ -97,6 +95,7 @@ For a quantitative trait, phenotypes are simulated using the simple additive gen
 $$y = Wu + \epsilon$$
 
 where:
+
 - $y$ is the phenotype vector
 - $W$ is the genotype matrix (coded as 0, 1, or 2 for the number of effect alleles)
 - $u$ is the vector of SNP effects
@@ -107,11 +106,13 @@ where:
 1. **Causal variant effects**: Given a set of SNPs assigned as causal variants, the effects ($u$) are generated from a standard normal distribution: $u \sim N(0, 1)$
 
 2. **Residual effects**: The residual effects ($\epsilon$) are generated from a normal distribution with mean 0 and variance $\sigma^2_g(1/h^2 - 1)$:
-   $$\epsilon \sim N(0, \sigma^2_g(1/h^2 - 1))$$
+
+    $$\epsilon \sim N(0, \sigma^2_g(1/h^2 - 1))$$
    
-   where:
-   - $\sigma^2_g$ is the empirical variance of $Wu$ (genetic variance)
-   - $h^2$ is the user-specified heritability
+    where:
+
+    - $\sigma^2_g$ is the empirical variance of $Wu$ (genetic variance)
+    - $h^2$ is the user-specified heritability
 
 ---
 
@@ -132,17 +133,20 @@ For a case-control study, GCTA assumes a **threshold-liability model**:
 ### Example Command
 
 ```Bash
-gcta  \
-  --bfile 1KG.EAS.auto.snp.norm.nodup.split.rare002.common015 \
+gcta64 \
+  --bfile 1KG.EAS.auto.snp.norm.nodup.split.rare002.common015.missing \
   --simu-cc 250 254  \
   --simu-causal-loci causal.snplist  \
   --simu-hsq 0.8  \
   --simu-k 0.5  \
+  --seed 12345 \
   --simu-rep 1  \
-  --out 1kgeas_binary
+  --out simulated_B1
 ```
 
-``` 
+Run `bash simulate.sh` in `01_Dataset` after extraction. This new simulation uses the panel after missing calls were introduced. The fixed [GCTA seed](https://yanglab.westlake.edu.cn/software/gcta/Simu.html) creates a new example in `simulated_B1.txt`. Downstream lessons use the frozen `1kgeas_binary.txt`. A new draw need not reproduce it. In that file 250 participants are cases, 252 are controls and two have missing B1 (−9). Compare achieved counts with the requested 250/254 before reuse.
+
+```
 $ cat causal.snplist
 2:55620927:G:A 3
 8:97094292:C:T 3
@@ -162,18 +166,16 @@ $ cat causal.snplist
 
 ## Sample script
 
-From the `01_Dataset` folder:
+Run each example from the repository root.
 
-!!! example "Download tutorial genotype data"
+!!! example "Prepare tutorial genotype data"
     ```bash
-    cd 01_Dataset
-    ./download_sampledata.sh
+    bash 01_Dataset/download_sampledata.sh --offline
     ```
 
-!!! example "Simulate binary phenotype (GCTA)"
+!!! example "Optional simulation with GCTA"
     ```bash
-    cd 01_Dataset
-    ./simulate.sh
+    bash 01_Dataset/simulate.sh
     ```
 
 Other helpers: `recode.sh`, `add_missing.sh`, `helper/merge_to_one.sh`.
@@ -190,3 +192,12 @@ Other helpers: `recode.sh`, `add_missing.sh`, `helper/merge_to_one.sh`.
 ## References
 - 1000 Genomes Project Consortium. (2015). A global reference for human genetic variation. Nature, 526(7571), 68.
 - Yang, J., Lee, S. H., Goddard, M. E., & Visscher, P. M. (2011). GCTA: a tool for genome-wide complex trait analysis. The American Journal of Human Genetics, 88(1), 76-82.
+
+## Correction
+
+- **2026-12-21 · A04** Used the distributed missing-call panel and a seeded, separate simulation output.
+- **2026-12-21** Added spacing so Markdown renders the intended lists.
+- **2026-12-21** Documented checksum verification, offline reuse and recovery.
+- **2026-12-21** Linked the genotype and simulated phenotype inventory.
+- **2026-12-21** Distinguished the simulated PRS trait from its historical simulation weights.
+- **2026-12-21** Clarified the optional simulation and kept commands in the repository root.

@@ -15,4 +15,7 @@ gcta \
 	--autosome \
 	--maf 0.01 \
 	--make-grm \
-	--out 1kg_eas
+	--out 1kg_eas_grm
+
+# Correction
+# 2026-12-21 A18 Prepared headerless GREML inputs and separated historical prevalence settings.

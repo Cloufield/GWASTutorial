@@ -951,23 +951,33 @@ Here are some practical examples combining the concepts above:
         """Process GWAS summary statistics."""
         results = {
             "total": 0,
+            "invalid_p": 0,
             "significant": 0,
             "by_chromosome": {}
         }
         
         with open(filename, "r") as f:
             header = f.readline().strip().split("\t")
-            chr_idx = header.index("CHROM")
+            header = [h.lstrip("#") for h in header]
+            chr_idx = header.index("CHROM" if "CHROM" in header else "CHR")
             p_idx = header.index("P")
             
             for line in f:
                 fields = line.strip().split("\t")
                 if len(fields) <= max(chr_idx, p_idx):
+                    results["invalid_p"] += 1
                     continue
                 
-                results["total"] += 1
                 chromosome = fields[chr_idx]
-                p_value = float(fields[p_idx])
+                try:
+                    p_value = float(fields[p_idx])
+                except ValueError:
+                    results["invalid_p"] += 1
+                    continue
+                if not 0 <= p_value <= 1:
+                    results["invalid_p"] += 1
+                    continue
+                results["total"] += 1
                 
                 if p_value < p_threshold:
                     results["significant"] += 1
@@ -978,8 +988,9 @@ Here are some practical examples combining the concepts above:
         return results
     
     # Usage
-    results = process_gwas_results("sumstats.txt")
-    print(f"Total variants: {results['total']}")
+    results = process_gwas_results("02_Linux_basics/sumstats.txt")  # from repository root
+    print(f"Variants with valid P: {results['total']}")
+    print(f"Invalid P: {results['invalid_p']}")
     print(f"Genome-wide significant: {results['significant']}")
     print("By chromosome:")
     for chr, count in sorted(results["by_chromosome"].items()):
@@ -992,7 +1003,8 @@ Here are some practical examples combining the concepts above:
         """Convert sumstats to BED format (chr, start, end, name)."""
         with open(sumstats_file, "r") as infile, open(output_file, "w") as outfile:
             header = infile.readline().strip().split("\t")
-            chr_idx = header.index("CHROM")
+            header = [h.lstrip("#") for h in header]
+            chr_idx = header.index("CHROM" if "CHROM" in header else "CHR")
             pos_idx = header.index("POS")
             id_idx = header.index("ID")
             
@@ -1065,3 +1077,7 @@ Now that you understand Python basics, you can:
 - **Pandas documentation**: https://pandas.pydata.org/docs/
 - **NumPy documentation**: https://numpy.org/doc/
 - **Python for Data Analysis** (book by Wes McKinney)
+
+## Correction
+
+- **2026-12-21 · A63** Handled chromosome header aliases and invalid P values.

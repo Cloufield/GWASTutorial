@@ -3,16 +3,20 @@
   "title": "Fine-mapping",
   "type": "hands_on",
   "source_readme": "12_fine_mapping/README.md",
-  "primary_script": "run_fine_mapping.sh",
+  "primary_script": "calculate_ldr.sh",
   "prerequisites": [
     "06_Association_tests"
   ],
   "produces": [
-    "sig_locus_mt.ld"
+    "sig_locus_mt.raw",
+    "sig_locus_mt.ld",
+    "susie_pip.tsv"
   ],
   "tools": [
+    "python3",
     "plink",
-    "susie"
+    "R",
+    "susieR"
   ],
   "concepts": [
     "fine-mapping",
@@ -28,19 +32,39 @@
       "label": "Fine-mapping"
     },
     {
+      "id": "tool_python3",
+      "kind": "Tool",
+      "label": "python3"
+    },
+    {
       "id": "tool_plink",
       "kind": "Tool",
       "label": "plink"
     },
     {
-      "id": "tool_susie",
+      "id": "tool_R",
       "kind": "Tool",
-      "label": "susie"
+      "label": "R"
+    },
+    {
+      "id": "tool_susieR",
+      "kind": "Tool",
+      "label": "susieR"
+    },
+    {
+      "id": "out_sig_locus_mt_raw",
+      "kind": "Output",
+      "label": "sig_locus_mt.raw"
     },
     {
       "id": "out_sig_locus_mt_ld",
       "kind": "Output",
       "label": "sig_locus_mt.ld"
+    },
+    {
+      "id": "out_susie_pip_tsv",
+      "kind": "Output",
+      "label": "susie_pip.tsv"
     },
     {
       "id": "concept_fine_mapping",
@@ -73,6 +97,11 @@
       "label": "SuSiE-RSS (Summary Statistics)"
     },
     {
+      "id": "12_fine_mapping.step_rebuild_the_frozen_example",
+      "kind": "Step",
+      "label": "Rebuild the frozen example"
+    },
+    {
       "id": "12_fine_mapping.step_installation",
       "kind": "Step",
       "label": "Installation"
@@ -101,6 +130,11 @@
       "id": "12_fine_mapping.step_software_and_tools",
       "kind": "Step",
       "label": "Software and tools"
+    },
+    {
+      "id": "12_fine_mapping.step_calculate_ld",
+      "kind": "Step",
+      "label": "calculate_ld"
     }
   ],
   "edges": [
@@ -111,17 +145,37 @@
     },
     {
       "from": "12_fine_mapping",
+      "to": "tool_python3",
+      "type": "uses_tool"
+    },
+    {
+      "from": "12_fine_mapping",
       "to": "tool_plink",
       "type": "uses_tool"
     },
     {
       "from": "12_fine_mapping",
-      "to": "tool_susie",
+      "to": "tool_R",
       "type": "uses_tool"
     },
     {
       "from": "12_fine_mapping",
+      "to": "tool_susieR",
+      "type": "uses_tool"
+    },
+    {
+      "from": "12_fine_mapping",
+      "to": "out_sig_locus_mt_raw",
+      "type": "produces"
+    },
+    {
+      "from": "12_fine_mapping",
       "to": "out_sig_locus_mt_ld",
+      "type": "produces"
+    },
+    {
+      "from": "12_fine_mapping",
+      "to": "out_susie_pip_tsv",
       "type": "produces"
     },
     {
@@ -156,6 +210,11 @@
     },
     {
       "from": "12_fine_mapping.step_susie_rss_summary_statistics",
+      "to": "12_fine_mapping.step_rebuild_the_frozen_example",
+      "type": "documents_step"
+    },
+    {
+      "from": "12_fine_mapping.step_rebuild_the_frozen_example",
       "to": "12_fine_mapping.step_installation",
       "type": "documents_step"
     },
@@ -182,6 +241,11 @@
     {
       "from": "12_fine_mapping.step_fine_mapping_reviews",
       "to": "12_fine_mapping.step_software_and_tools",
+      "type": "documents_step"
+    },
+    {
+      "from": "12_fine_mapping.step_software_and_tools",
+      "to": "12_fine_mapping.step_calculate_ld",
       "type": "documents_step"
     }
   ]

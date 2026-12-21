@@ -1,5 +1,3 @@
-
-
 # chrX, chrY and chrMT
 
 Sex chromosomes require special handling in GWAS because **ploidy differs by sex and by genomic region**. This section summarizes notation, PAR regions, sex checks, and dosage scaling, with a focus on PLINK / regenie workflows.
@@ -23,15 +21,20 @@ Sex chromosomes require special handling in GWAS because **ploidy differs by sex
 ### What is PAR?
 
 **PAR (Pseudoautosomal Regions)** are homologous regions shared between **chrX and chrY**:
+
 - Recombine during meiosis
 - Behave like autosomes
 - **Diploid in both males and females**
 
 **Non-PAR regions**:
+
 - X-specific or Y-specific
 - **Different ploidy between sexes**
 
 ![chrX/chrY PAR regions](../docs/images/chrXY_PAR_regions.png)
+
+<span id="the-figure-uses-grch38-assembly-specific-par-intervals-on-chry-are-100012781479-and-5688790357217415-on-grch38-and-100012649520-and-5903405059363566-on-grch37-1-based-inclusive-centromeres-are-schematic"></span>
+The figure uses GRCh38. [Assembly-specific PAR intervals](https://support.illumina.com.cn/content/dam/illumina-support/documents/documentation/software_documentation/wgs/fasttrack-whole-genome-sequencing-services-guide-15040892-01.pdf#page=28) on chrY are 10,001–2,781,479 and 56,887,903–57,217,415 on GRCh38, and 10,001–2,649,520 and 59,034,050–59,363,566 on GRCh37 (1-based, inclusive). Centromeres are schematic.
 
 ---
 
@@ -61,7 +64,7 @@ Everything **outside PAR1 + PAR2** is **Non-PAR chrX**.
 |------|-------------|---------------|----------|
 | PAR | 2 | 2 | Autosomal |
 | Non-PAR chrX | 1 | 2 | Sex-specific |
-| chrY | 1 | 0 | Male-only |
+| Non-PAR chrY | 1 | 0 | Analyze participants carrying Y |
 | chrMT | variable | variable | Special |
 
 ---
@@ -101,7 +104,7 @@ Reference: [PLINK 2.0 --split-par](https://www.cog-genomics.org/plink/2.0/data#s
 
 ## Chromosome encoding
 
-Different standards use **different numeric chromosome codes** for sex chromosomes and mitochondrial DNA.  
+Different standards use **different numeric chromosome codes** for sex chromosomes and mitochondrial DNA.<br>
 It is important to distinguish **GWAS summary statistics conventions** from **PLINK’s internal chromosome numbering**, as they are *not identical*.
 
 | Chromosome (concept) | GWAS-SSF | PLINK 1.9 |
@@ -151,7 +154,7 @@ It is important to distinguish **GWAS summary statistics conventions** from **PL
 ### PLINK example
 
 ```bash
-plink --bfile data --chr 1-22,X,Y,XY,MT
+plink --bfile data --chr 1-22,X,Y,XY,MT --make-bed --out data_selected
 ```
 
 This command selects:
@@ -194,10 +197,15 @@ Note that it’s not exactly “male=1, female=0” in real data:
 
 ### plink --impute-sex
 
-plink --bfile data --impute-sex
+With PLINK 1.9, separate PARs for the correct build and use suitable LD-pruned non-PAR X markers. Inspect the sex check and discordances first. To save inferred codes to a new fileset after review, run
 
-- Infers sex from chrX genotypes
-- Writes inferred sex into `.fam` / `.psam`
+```bash
+plink --bfile data --check-sex --out review
+# After review
+plink --bfile data --impute-sex --make-bed --out data_inferred
+```
+
+Keep the original metadata and inspect ambiguous assignments in the new `.fam`.
 
 ---
 
@@ -238,3 +246,12 @@ Should chrX dosages be on **0–1** or **0–2** scale?
 - **UCSC chrY**: [https://genome.ucsc.edu/cgi-bin/hgTracks?db=hg38&position=chrY](https://genome.ucsc.edu/cgi-bin/hgTracks?db=hg38&position=chrY)
 - **Ensembl Human chrX**: [https://www.ensembl.org/Homo_sapiens/Location/Chromosome?r=X](https://www.ensembl.org/Homo_sapiens/Location/Chromosome?r=X)
 - **Ensembl Human chrY**: [https://www.ensembl.org/Homo_sapiens/Location/Chromosome?r=Y](https://www.ensembl.org/Homo_sapiens/Location/Chromosome?r=Y)
+
+## Correction
+
+- **2026-12-21 · A61** Added review and explicit PLINK 1.9 output actions.
+- **2026-12-21 · A62** Used build-specific Y PAR coordinates in bars and connectors.
+- **2026-12-21 · R03** Wrote the chromosome subset to a separate binary fileset.
+- **2026-12-21** Added this chapter to the site and checked the PAR illustration.
+- **2026-12-21** Separated the PAR and non-PAR lists from their introductions.
+- **2026-12-21** Kept explanatory text out of the table of contents and preserved its original link.

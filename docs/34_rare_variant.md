@@ -54,6 +54,7 @@ Burden tests collapse multiple rare variants into a single genetic score, typica
     $$B_i = \sum_{j=1}^{k} w_j G_{ij}$$
     
     where:
+
     - $G_{ij}$ is the genotype of individual $i$ at variant $j$ (0, 1, or 2)
     - $w_j$ is a weight for variant $j$ (often based on MAF or functional annotation)
     
@@ -66,7 +67,7 @@ Burden tests collapse multiple rare variants into a single genetic score, typica
 !!! example "Common burden score calculations"
 
     - **Simple count**: $w_j = 1$ for all variants (count of rare alleles)
-    - **MAF-based weights**: $w_j = 1/\sqrt{MAF_j(1-MAF_j)}$ (inverse variance weighting)
+    - **MAF-based weights** $w_j=1/\sqrt{p_j(1-p_j)}$ scale inversely with genotype standard deviation up to a constant under HWE.
     - **Functional weights**: Higher weights for loss-of-function or missense variants
 
 !!! warning "Limitations of burden tests"
@@ -99,7 +100,7 @@ SKAT models the genetic effects as random effects and tests whether the variance
     
     $$y_i = \alpha + \sum_{j=1}^{k} G_{ij} \beta_j + \epsilon_i$$
     
-    where $\beta_j \sim N(0, w_j^2 \tau)$ are random effects with variance $\tau$. The null hypothesis is $H_0: \tau = 0$ (no association).
+    Here independent effects $\beta_j\sim N(0,w_j^2\tau)$ have variant-specific variances $w_j^2\tau$. The null is $\tau=0$.
     
     The SKAT test statistic is:
     
@@ -131,7 +132,7 @@ SKAT-O is an optimal test that combines burden and variance component tests. It 
     
     $$Q_\rho = (1-\rho) Q_{SKAT} + \rho Q_{Burden}$$
     
-    The optimal $\rho$ is selected to maximize power, and the p-value is adjusted for multiple testing across different $\rho$ values.
+    Across a prespecified grid of $\rho$, SKAT-O uses the minimum component P value and calibrates it for the dependent search. A raw minimum is anti-conservative.
 
 !!! tip "When to use SKAT vs. SKAT-O?"
 
@@ -274,3 +275,8 @@ Rare variant, minor allele frequency (MAF), burden test, SKAT, SKAT-O, variance 
 
 ### ACAT
 - Liu, Y., Chen, S., Li, Z., Morrison, A. C., Boerwinkle, E., & Lin, X. (2019). ACAT: a fast and powerful p value combination method for rare-variant analysis in sequencing studies. *The American Journal of Human Genetics*, 104(3), 410-421.
+
+## Correction
+
+- **2026-12-21 · A53** Clarified rare-variant weight scales and the SKAT-O search.
+- **2026-12-21** Added spacing so Markdown renders the intended lists.

@@ -32,14 +32,14 @@ In this module, we will learn the basics of genotype data QC using PLINK, which 
 !!! note "Required data and tools"
 
     - **Software: PLINK 1.9** (`plink`) and **PLINK 2** (`plink2`) — install and add to your `PATH` ([PLINK 1.9 & 2 installation](#plink-192-installation)).
-    - **Data: Tutorial genotype (PLINK binary)** — ~1M variants, 504 EAS samples; from [01_Dataset](../01_Dataset/README.md) via `download_sampledata.sh` ([Download genotype data](#download-genotype-data)).
+    - **Data: Tutorial genotype (PLINK binary)** — ~1M variants, 504 EAS samples; from [01_Dataset](../01_Dataset/) via `download_sampledata.sh` ([Download genotype data](#download-genotype-data)).
 
 ---
 
 
 ### PLINK 1.9&2 installation
 
-To get prepared for genotype QC, we will need to make directories, download software and add the software to your environment path.
+If `plink` and `plink2` are available in [gwas-core](../80_miniconda/#first-gwas), skip the manual installation and go to [sample preparation](#download-genotype-data). Otherwise, follow the installation steps below.
 
 First, we will simply create some directories to keep the tools we need to use.
 
@@ -94,25 +94,30 @@ Then do the same for PLINK1.9
 !!! tip "Major differences between PLINK 1.9 and PLINK 2"
     
     **Performance & File Formats:**
+
     - PLINK 2 is significantly faster and uses less memory, especially for large datasets
     - PLINK 2 supports new file formats (`.pgen`, `.pvar`, `.psam`) in addition to traditional `.bed/.bim/.fam` formats
     - PLINK 2 can handle multiallelic variants natively
     
     **Allele Concepts:**
+
     - PLINK 1.9 uses **Major/Minor** alleles (A1/A2) - determined by frequency in your dataset
     - PLINK 2 uses **Reference/Alternative** alleles (REF/ALT) - determined by the reference genome
     - This means MAF in PLINK 1.9 ranges [0, 0.5], while ALT frequency in PLINK 2 ranges [0, 1]
     
     **Command Syntax:**
+
     - Most basic commands are similar, but PLINK 2 has updated syntax for some operations
     - PLINK 2 uses `--bfile` for binary files (same as PLINK 1.9) but also supports `--pfile` for pgen format
     
     **Features:**
+
     - PLINK 2 includes KING-robust kinship estimator (more robust for population structure)
     - Some advanced features may differ between versions
     - PLINK 1.9 is still widely used and well-documented for standard QC workflows
     
     **When to use which:**
+
     - Use PLINK 1.9 for compatibility with existing workflows and extensive documentation
     - Use PLINK 2 for faster processing of large datasets and when working with multiallelic variants
 
@@ -198,18 +203,12 @@ Well done. We have successfully installed plink1.9 and plink2.
 
 ### Download genotype data
 
-Next, we need to download the sample genotype data. The way to create the sample data is described [here](https://cloufield.github.io/GWASTutorial/01_Dataset/)
-This dataset contains 504 EAS individuals from 1000 Genome Project Phase 3v5 with around 1 million variants.
+[Chapter 01](../01_Dataset/) includes a ZIP with 504 East Asian samples from 1000 Genomes Phase 3 and about 1.2 million variants. From the repository root, verify and extract the local copy before QC. If you already did this in chapter 01, go to the [full QC script](#sample-script).
 
-Simply run `download_sampledata.sh` in 01_Dataset to download this dataset (from Dropbox). See [here](https://cloufield.github.io/GWASTutorial/01_Dataset/#genotype-data-processing)
-
-!!! warning "Sample dataset is currently hosted on Dropbox which may not be accessible for users in certain regions."
-
-!!! example "Download sample data"
+!!! example "Prepare sample data"
 
     ```bash
-    cd ../01_Dataset
-    ./download_sampledata.sh
+    bash 01_Dataset/download_sampledata.sh --offline
     ```
     
     And you will get the following three PLINK files:
@@ -255,6 +254,8 @@ Simply run `download_sampledata.sh` in 01_Dataset to download this dataset (from
 
 
 ## PLINK tutorial
+
+For the manual examples, start in the repository root and enter `04_Data_QC` once as shown below. Stay there for the remaining steps. The [full script](#sample-script) is an alternative to these manual steps.
 
 Detailed descriptions can be found on plink's website: [PLINK1.9](https://www.cog-genomics.org/plink/1.9/) and [PLINK2](https://www.cog-genomics.org/plink/2.0/).
 
@@ -324,7 +325,7 @@ To calculate the missing rate, we need the flag `--missing`, which tells PLINK t
 !!! example "Calculate missing rate"
     
     ```bash
-    cd ../04_Data_QC
+    cd 04_Data_QC
     genotypeFile="../01_Dataset/1KG.EAS.auto.snp.norm.nodup.split.rare002.common015.missing" #!!! Please add your own path here.  "1KG.EAS.auto.snp.norm.nodup.split.rare002.common015.missing" is the prefix of PLINK bed file. 
     
     plink \
@@ -494,69 +495,55 @@ The following command can calculate the Hardy-Weinberg equilibrium exact test st
 !!! example "Calculate the Hardy-Weinberg equilibrium exact test statistics for a single SNP using Python"
 
     This code is converted from [here](https://github.com/jeremymcrae/snphwe/blob/master/src/snp_hwe.cpp) (Jeremy McRae) to python. Orginal citation: Wigginton, JE, Cutler, DJ, and Abecasis, GR (2005) A Note on Exact Tests of Hardy-Weinberg Equilibrium. AJHG 76: 887-893
-    ```
+    ```python
     def snphwe(obs_hets: int, obs_hom1: int, obs_hom2: int) -> float:
-    """Calculate Hardy-Weinberg equilibrium exact test for a variant
+        """Return a two-sided HWE exact P value from nonnegative call counts."""
+        if min(obs_hets, obs_hom1, obs_hom2) < 0 or obs_hets + obs_hom1 + obs_hom2 == 0:
+            raise ValueError("Supply nonnegative counts and at least one call")
+        obs_minor_homs = min(obs_hom1, obs_hom2)
+        obs_major_homs = max(obs_hom1, obs_hom2)
 
-    Args:
-        obs_hets (int): observed heterozygous number
-        obs_hom1 (int): first observed homozygous number
-        obs_hom2 (int): second observed homozygous number
+        rare = 2 * obs_minor_homs + obs_hets
+        genotypes = obs_hets + obs_major_homs + obs_minor_homs
 
-    Returns:
-        float: Hardy-Weinberg equilibrium exact test p-value.
-        
-        - P > 0.05: No significant deviation from Hardy-Weinberg equilibrium (HWE).
-        - P ≤ 0.05: Significant deviation from HWE, which could be due to factors such as population stratification, inbreeding, genotyping errors, or natural selection.
-    """
-    obs_minor_homs = min(obs_hom1, obs_hom2)
-    obs_major_homs = max(obs_hom1, obs_hom2)
+        probs = [0.0 for i in range(rare +1)]
 
-    rare = 2 * obs_minor_homs + obs_hets
-    genotypes = obs_hets + obs_major_homs + obs_minor_homs
+        mid = rare * (2 * genotypes - rare) // (2 * genotypes)
+        if mid % 2 != rare%2:
+            mid += 1
 
-    probs = [0.0 for i in range(rare +1)]
+        probs[mid] = 1.0
+        sum_p = 1 #probs[mid]
 
-    mid = rare * (2 * genotypes - rare) // (2 * genotypes)
-    if mid % 2 != rare%2:
-        mid += 1
+        curr_homr = (rare - mid) // 2
+        curr_homc = genotypes - mid - curr_homr
 
-    probs[mid] = 1.0
-    sum_p = 1 #probs[mid]
+        for curr_hets in range(mid, 1, -2):
+            probs[curr_hets - 2] = probs[curr_hets] * curr_hets * (curr_hets - 1.0)/ (4.0 * (curr_homr + 1.0) * (curr_homc + 1.0))
+            sum_p+= probs[curr_hets - 2]
+            curr_homr += 1
+            curr_homc += 1
 
-    curr_homr = (rare - mid) // 2
-    curr_homc = genotypes - mid - curr_homr
+        curr_homr = (rare - mid) // 2
+        curr_homc = genotypes - mid - curr_homr
 
-    for curr_hets in range(mid, 1, -2):
-        probs[curr_hets - 2] = probs[curr_hets] * curr_hets * (curr_hets - 1.0)/ (4.0 * (curr_homr + 1.0) * (curr_homc + 1.0))
-        sum_p+= probs[curr_hets - 2]
-        curr_homr += 1
-        curr_homc += 1
+        for curr_hets in range(mid, rare-1, 2):
+            probs[curr_hets + 2] = probs[curr_hets] * 4.0 * curr_homr * curr_homc/ ((curr_hets + 2.0) * (curr_hets + 1.0))
+            sum_p += probs[curr_hets + 2]
+            curr_homr -= 1
+            curr_homc -= 1
 
-    curr_homr = (rare - mid) // 2
-    curr_homc = genotypes - mid - curr_homr
+        target = probs[obs_hets]
+        p_hwe = 0.0
+        for p in probs:
+            if p <= target :
+                p_hwe += p / sum_p
 
-    for curr_hets in range(mid, rare-1, 2):
-        probs[curr_hets + 2] = probs[curr_hets] * 4.0 * curr_homr * curr_homc/ ((curr_hets + 2.0) * (curr_hets + 1.0))
-        sum_p += probs[curr_hets + 2]
-        curr_homr -= 1
-        curr_homc -= 1
-
-    target = probs[obs_hets]
-    p_hwe = 0.0
-    for p in probs:
-        if p <= target :
-            p_hwe += p / sum_p  
-
-    return min(p_hwe,1)
+        return min(p_hwe,1)
 
     if __name__ == '__main__':
-    # For an example, we had 502 samples. 
-    # At position 1:14930:A:G, we count:
-    #     + 407 heterozygous genotypes (signed 0|1 or 1|0).
-    #     + 4 homozygous genotypes AA (signed 0|0)
-    #     + 91 homozygous genotypes GG (signed 1|1)
-    print(snphwe(407,4,91))
+        # 1:14930:A:G has 502 called genotypes (4 GG, 407 GA, 91 AA).
+        print(snphwe(407, 4, 91))  # approximately 4.864e-61
     ```
 
 
@@ -602,12 +589,12 @@ We will apply these filters in the following example if LD-pruning.
 
 There is often strong Linkage disequilibrium(LD) among SNPs, for some analysis we don't need all SNPs and we need to remove the redundant SNPs to avoid bias in genetic estimations. For example, for relatedness estimation, we will use only LD-Pruned SNP set. 
 
-We can use `--indep-pairwise 50 5 0.2` to filter out those in strong LD and keep only the independent SNPs.
+`--indep-pairwise 50 5 0.2` reduces local pairwise LD. Retained SNPs can still be correlated.
 
 !!! info "Meaning of `--indep-pairwise x y z`"
 
     - consider a window of `x` SNPs
-    - calculate LD between each pair of SNPs in the window and remove one of a pair of SNPs if the LD is greater than `z`
+    - prune pairs with squared genotype correlation $r^2 > z$ within the window
     - shift the window `y` SNPs forward and repeat the procedure.
     
     Please check https://www.cog-genomics.org/plink/1.9/ld#indep for details.
@@ -626,7 +613,7 @@ Combined with the filters we just introduced, we can run:
     	--out plink_results
     ```
     This command generates two outputs:  `plink_results.prune.in` and `plink_results.prune.out`
-    `plink_results.prune.in` is the independent set of SNPs we will use in the following analysis.
+    `plink_results.prune.in` is the set of LD-pruned SNPs we will use in the following analysis.
     
     You can check the PLINK log for how many variants were removed based on the filters you applied:
     ```
@@ -907,7 +894,7 @@ To calculate LD r2 for SNPs on chr22 , we can run:
 
 !!! example "LD r² heatmap (first 10 SNPs by genomic position)"
 
-    From `plink_results.ld`: pairwise r² for the 10 variants with the smallest base positions among SNPs appearing in the file (ordered by chromosome, then BP). Cells with no value are pairs not reported in this `.ld` output for the chosen SNP set. Regenerate with `python3 plot_missing_rate_interactive.py` when `plink_results.ld` is present.
+    PLINK 1.9 `--r2` defaults to a limited window (10 variants, 1,000 kb) and a reporting threshold of 0.2. The chart uses the first ten positions represented in the output. Of 45 distinct pairs, 24 are absent in this snapshot. Blank cells do not imply zero LD. For a small interval use `--r2 square` on the selected markers to see every pair.
 
     <iframe src="../assets/plots/04_data_qc/ld_r2_first10_heatmap.html" width="100%" height="660" style="border:0;" title="LD r² heatmap (first 10 SNPs)"></iframe>
 
@@ -973,12 +960,11 @@ plink \
 
 ## Sample script
 
-From the `04_Data_QC` folder, run the QC pipeline that produces `sample_data.clean` (used in [05_PCA](../05_PCA/README.md)):
+From the repository root, run the command below with PLINK 1.9 and PLINK 2 on your `PATH`. If you are in `04_Data_QC`, return to the root with `cd ..` first.
 
 !!! example "Run the full pipeline"
     ```bash
-    cd 04_Data_QC
-    ./run_QC.sh
+    bash 04_Data_QC/run_QC.sh
     ```
 
 The script mirrors the tutorial steps: basic statistics, LD pruning, heterozygosity, IBD/LD examples, and final filtering to `sample_data.clean.{bed,bim,fam}`.
@@ -987,7 +973,7 @@ The script mirrors the tutorial steps: basic statistics, LD pruning, heterozygos
 
 ## Outputs and checks
 
-- `sample_data.clean.*` — QC-filtered PLINK binary set for downstream modules
+- `04_Data_QC/sample_data.clean.{bed,bim,fam}` — the three files needed for [PCA](../05_PCA/#sample-script)
 - `high_het.sample` — samples removed for extreme heterozygosity
 - Intermediate `plink_results.*` — MAF, missingness, HWE, prune lists
 
@@ -1031,3 +1017,15 @@ QC, call rate, HWE, MAF, genotype missing rate, sample missing rate, heterozygos
 - Purcell, S., Neale, B., Todd-Brown, K., Thomas, L., Ferreira, M. A., Bender, D., ... & Sham, P. C. (2007). PLINK: a tool set for whole-genome association and population-based linkage analyses. The American journal of human genetics, 81(3), 559-575.
 - Chang, C. C., Chow, C. C., Tellier, L. C., Vattikuti, S., Purcell, S. M., & Lee, J. J. (2015). Second-generation PLINK: rising to the challenge of larger and richer datasets. Gigascience, 4(1), s13742-015.
 - Manichaikul, A., Mychaleckyj, J. C., Rich, S. S., Daly, K., Sale, M., & Chen, W. M. (2010). Robust relationship inference in genome-wide association studies. Bioinformatics, 26(22), 2867-2873.
+
+## Correction
+
+- **2026-12-21 · A01** Corrected BED bit pairs and the first SNP’s genotype counts.
+- **2026-12-21 · A05** Fixed indentation and rejected empty or negative genotype counts.
+- **2026-12-21 · A39** Documented pruning, reporting filters and absent LD pairs.
+- **2026-12-21 · B02** Repaired cross-chapter navigation in the source and site.
+- **2026-12-21 · A39** Used LD-pruned consistently for the retained set.
+- **2026-12-21 · B02** Use chapter directories in the repository and page links in the site export.
+- **2026-12-21** Added spacing so Markdown renders the intended lists.
+- **2026-12-21** Use the verified chapter 01 archive for QC.
+- **2026-12-21** Aligned the QC command and sample preparation with the repository root.
